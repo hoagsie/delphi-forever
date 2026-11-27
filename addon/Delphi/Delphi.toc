@@ -1,0 +1,39 @@
+## Interface: 16001
+## Title: Delphi
+## Notes: Choose your own journey to 60. Pick the kinds of stories you want; Delphi lays out the quests, shows whether they are enough, and points you to where each begins. It only advises: it never accepts or hands in a quest for you.
+## Version: 0.1.0
+## Author: hoagsie
+## Category: Quests
+## Category-deDE: Quests
+## Category-esES: Misiones
+## Category-esMX: Misiones
+## Category-frFR: Quêtes
+## Category-itIT: Missioni
+## Category-koKR: 퀘스트
+## Category-ptBR: Missões
+## Category-ruRU: Задания
+## Category-zhCN: 任务
+## Category-zhTW: 任務
+## IconTexture: Interface\Icons\INV_Ability_OraclePriest_Clairvoyance
+## SavedVariables: DelphiDB
+## X-License: GPL-3.0
+## X-Credits: Data from Efficient Games (https://efficient.games), licensed under CC BY 4.0. Changed: merged across game builds and reduced to facts. Quest givers, their positions, sides and races from QuestieDB (https://github.com/Questie/QuestieDB), GPLv3.
+
+Data.lua
+Locale.lua
+Locale-deDE.lua
+Locale-esES.lua
+Locale-esMX.lua
+Locale-frFR.lua
+Locale-itIT.lua
+Locale-koKR.lua
+Locale-ptBR.lua
+Locale-ruRU.lua
+Locale-zhCN.lua
+Locale-zhTW.lua
+Core.lua
+Route.lua
+UI.lua
+Picker.lua
+Professions.lua
+Map.lua

@@ -1,0 +1,24 @@
+# Fetched by tools/retrieve.py and tools/retrieve_questie.py at the commits pinned in the COMMIT files.
+data/raw/*
+!data/raw/eg-link/
+data/raw/eg-link/*
+!data/raw/eg-link/COMMIT
+!data/raw/questiedb/
+data/raw/questiedb/*
+!data/raw/questiedb/COMMIT
+
+# Built by tools/build.py.
+data/eg/
+data/questie/
+data/chains-clean/
+data/final/
+
+# Reader packets, local tools, scratch.
+work/
+devtools/
+dist/
+__pycache__/
+*.pyc
+
+# Where the game is on this machine (see game_dir in tools/addon.py).
+tools/local.json

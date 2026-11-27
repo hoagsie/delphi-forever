@@ -1,0 +1,47 @@
+{
+ "note": "The picks a player chooses from, grouped by topic. A pick matches a story when any of its keys is one of the story's keys: m:<mood>, s:<subject>, <facet>:<value>, place:<name>. The addon is exported from this file. The mockup (demo/index.html) still carries its own copy as TOPICS; keep the two in step until the page reads this file.",
+ "moods": [
+  ["Mystery", "m:mystery"], ["Spooky", "m:spooky"], ["Sad", "m:sad"], ["Heartwarming", "m:heartwarming"], ["Funny", "m:funny"], ["Dark comedy", "m:dark_comedy"],
+  ["Heroic", "m:heroic"], ["A test of skill", "m:trial"], ["Romantic", "m:romantic"], ["Twist ending", "m:twist"], ["Villainous", "m:villainous"]
+ ],
+ "topics": [
+  ["The undead", [
+   ["Undead & plague", ["s:undead"]], ["Necromancy", ["power:necromancy"]], ["The Scourge war", ["conflict:scourge_war"]], ["Darrowshire", ["conflict:darrowshire", "place:darrowshire"]],
+   ["Argent Dawn", ["order:argent_dawn"]], ["Scarlet Crusade", ["order:scarlet_crusade", "conflict:scarlet_war"]], ["Cult of the Damned", ["order:cult_of_the_damned"]],
+   ["The Apothecaries", ["order:royal_apothecary_society"]]]],
+  ["Demons & dark cults", [
+   ["Demons & warlocks", ["s:demons"]], ["Fel magic", ["power:fel"]], ["Shadow Council", ["order:shadow_council"]], ["Satyrs", ["people:satyrs"]],
+   ["Cults & old gods", ["s:cults"]], ["Twilight's Hammer", ["order:twilights_hammer"]],
+   ["Old Gods & the Qiraji", ["power:old_gods", "people:silithid", "conflict:ahnqiraj", "conflict:silithus"]], ["Hakkar", ["order:hakkar"]]]],
+  ["Magic", [
+   ["Magic & mages", ["s:magic"]], ["Arcane study", ["power:arcane"]], ["Kirin Tor", ["order:kirin_tor"]], ["The High Order", ["order:high_order", "conflict:high_order"]],
+   ["Ancient elves", ["people:highborne"]], ["Shadow & curses", ["power:shadow"]]]],
+  ["Nature & the wild", [
+   ["Nature & druids", ["s:nature"]], ["Cenarion Circle", ["order:cenarion_circle"]], ["Elune", ["power:elune", "order:elune"]], ["Wild gods", ["power:wild_gods"]],
+   ["Beasts & hunting", ["s:beasts"]], ["Mount Hyjal", ["conflict:hyjal"]], ["Wildkin", ["people:wildkin"]]]],
+  ["Spirits & elements", [
+   ["Spirits & elements", ["s:spirits"]], ["Elementals", ["power:elements"]], ["Ancestors", ["power:ancestors"]], ["Voodoo", ["power:voodoo"]], ["Earthen Ring", ["order:earthen_ring"]],
+   ["Tauren ways", ["people:tauren"]], ["The Skyborne", ["people:skyborne"]], ["The Al'Aketh cult", ["order:al_aketh", "conflict:al_aketh_war"]]]],
+  ["Tribes", [
+   ["All tribes", ["s:tribes"]], ["Trolls", ["people:trolls"]], ["Ogres", ["people:ogres"]], ["Centaur", ["people:centaur", "conflict:magram_gelkis", "conflict:kolkar", "conflict:galak"]],
+   ["Quilboar", ["people:quilboar"]], ["Furbolgs", ["people:furbolgs", "order:timbermaw"]], ["Gnolls", ["people:gnolls"]],
+   ["Kobolds & troggs", ["people:kobolds", "people:troggs", "conflict:trogg_war"]], ["Harpies", ["people:harpies"]], ["Murlocs", ["people:murlocs"]], ["Naga", ["people:naga"]],
+   ["Grimtotem", ["people:grimtotem"]]]],
+  ["War", [
+   ["War & battle", ["s:war"]], ["Hillsbrad", ["conflict:hillsbrad"]], ["Arathi", ["conflict:arathi"]], ["Alterac", ["conflict:alterac"]], ["Ashenvale", ["conflict:ashenvale"]],
+   ["Redridge", ["conflict:redridge"]], ["The Wetlands", ["conflict:wetlands_dark_iron", "conflict:dragonmaw_war", "people:dragonmaw"]], ["The Desolace clans", ["conflict:magram_gelkis"]],
+   ["Dustwallow", ["conflict:dustwallow"]], ["Silverpine", ["conflict:silverpine"]], ["Stranglethorn", ["conflict:stranglethorn"]],
+   ["Blackrock Mountain", ["conflict:blackrock_mountain", "people:dark_iron", "people:blackrock_orcs"]], ["The Riverglades", ["conflict:riverglades"]]]],
+  ["Lost lore & dragons", [
+   ["Ruins & lost lore", ["s:ruins"]], ["Titans", ["power:titan", "place:uldaman"]], ["Explorers' League", ["order:explorers_league"]], ["Dragons", ["s:dragons", "people:dragonkin"]],
+   ["Time", ["power:time"]]]],
+  ["Crime & intrigue", [
+   ["Crime & outlaws", ["s:outlaws"]], ["The Defias", ["order:defias", "conflict:westfall"]], ["The Syndicate", ["order:syndicate"]], ["Venture Co.", ["order:venture_co"]],
+   ["Spies & schemes", ["s:spies"]], ["SI:7", ["order:si7"]], ["Pirates & the sea", ["s:sea"]], ["Revenge & justice", ["s:revenge"]], ["Rescues", ["s:rescue"]]]],
+  ["Faith", [
+   ["Faith & the Light", ["s:faith"]], ["The Holy Light", ["power:light"]], ["Church of the Light", ["order:church_of_light"]], ["Bandarion Keep", ["order:bandarion_keep", "place:bandarion keep"]]]],
+  ["Trades & home", [
+   ["Crafting & trade", ["s:craft"]], ["Cooking & brewing", ["craft:cooking"]], ["Engineering", ["craft:engineering"]], ["Blacksmithing", ["craft:blacksmithing"]], ["Alchemy", ["craft:alchemy"]],
+   ["Deals & merchants", ["craft:trade"]], ["Gadgets & experiments", ["s:gadgets"]], ["Family & home", ["s:home"]], ["Festivals & fun", ["s:festival"]]]]
+ ]
+}

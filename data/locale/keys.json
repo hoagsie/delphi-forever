@@ -1,0 +1,946 @@
+{
+ "%d are already on your road through other picks.": [
+  "Picker.lua"
+ ],
+ "%d come from this pick alone.": [
+  "Picker.lua"
+ ],
+ "%d from your picks  -  %d every %s does": [
+  "UI.lua"
+ ],
+ "%d gold": [
+  "Core.lua"
+ ],
+ "%d more on your list come from the same place.": [
+  "Professions.lua"
+ ],
+ "%d more waiting at 60": [
+  "UI.lua"
+ ],
+ "%d of them your other picks bring too.": [
+  "Picker.lua"
+ ],
+ "%d quest": [
+  "Map.lua"
+ ],
+ "%d quest ahead of you matches.": [
+  "Picker.lua"
+ ],
+ "%d quest done here": [
+  "UI.lua"
+ ],
+ "%d quest not placed on the map yet": [
+  "Map.lua"
+ ],
+ "%d quest still waiting": [
+  "UI.lua"
+ ],
+ "%d quests": [
+  "Map.lua"
+ ],
+ "%d quests ahead of you match.": [
+  "Picker.lua"
+ ],
+ "%d quests done here": [
+  "UI.lua"
+ ],
+ "%d quests not placed on the map yet": [
+  "Map.lua"
+ ],
+ "%d quests still waiting": [
+  "UI.lua"
+ ],
+ "%d silver": [
+  "Core.lua"
+ ],
+ "%d%% of the XP it needs": [
+  "UI.lua"
+ ],
+ "%s  -  %d at this stop": [
+  "UI.lua"
+ ],
+ "%s (%d of %d)": [
+  "Core.lua"
+ ],
+ "%s at skill %d": [
+  "Professions.lua"
+ ],
+ "%s at skill %d, level %d": [
+  "Professions.lua"
+ ],
+ "%s can be learned now": [
+  "Core.lua",
+  "Professions.lua"
+ ],
+ "%s of you by %d yards": [
+  "Core.lua"
+ ],
+ "%s opens at skill %d": [
+  "Core.lua"
+ ],
+ "%s: %s in %s %s it.": [
+  "Professions.lua"
+ ],
+ "%s: %s in %s sells it.": [
+  "Professions.lua"
+ ],
+ "%s: %s is inside a dungeon. The way in is %s.": [
+  "Core.lua"
+ ],
+ "%s: %s. To learn it, %s.": [
+  "Core.lua"
+ ],
+ "%s: %s. Where is not on record yet.": [
+  "Core.lua"
+ ],
+ "%s: keep on the lookout for %s %s.": [
+  "Core.lua"
+ ],
+ "%s: no place on record for this quest yet.": [
+  "Core.lua"
+ ],
+ "%s: no trainer or seller your side can use is on record.": [
+  "Professions.lua"
+ ],
+ "%s: nothing higher to learn.": [
+  "Core.lua"
+ ],
+ "%s: the exact spot is not on record. It starts somewhere in %s.": [
+  "Core.lua"
+ ],
+ "(about %s)": [
+  "Core.lua"
+ ],
+ "(yours now)": [
+  "Core.lua"
+ ],
+ "(yours now, changed since saved)": [
+  "Core.lua"
+ ],
+ "/delphi odyssey save <name>, load <name>, delete <name>, reset, clear": [
+  "Core.lua"
+ ],
+ "A guide to 60 that starts from the stories you like.": [
+  "UI.lua"
+ ],
+ "A test of skill": [
+  "the data"
+ ],
+ "A trainer teaches these later": [
+  "Professions.lua"
+ ],
+ "A trainer will teach you now": [
+  "Professions.lua"
+ ],
+ "ALL ON YOUR JOURNEY": [
+  "UI.lua"
+ ],
+ "Adds every story with that mood, whatever it is about.": [
+  "Picker.lua"
+ ],
+ "Alchemy": [
+  "the data"
+ ],
+ "All tribes": [
+  "the data"
+ ],
+ "Alterac": [
+  "the data"
+ ],
+ "Ancestors": [
+  "the data"
+ ],
+ "Ancient elves": [
+  "the data"
+ ],
+ "Arathi": [
+  "the data"
+ ],
+ "Arcane study": [
+  "the data"
+ ],
+ "Argent Dawn": [
+  "the data"
+ ],
+ "Artisan": [
+  "Core.lua",
+  "Professions.lua"
+ ],
+ "Ashenvale": [
+  "the data"
+ ],
+ "Back to \"%s\" as saved": [
+  "UI.lua"
+ ],
+ "Bandarion Keep": [
+  "the data"
+ ],
+ "Beasts & hunting": [
+  "the data"
+ ],
+ "Begin": [
+  "UI.lua"
+ ],
+ "Blackrock Mountain": [
+  "the data"
+ ],
+ "Blacksmithing": [
+  "the data"
+ ],
+ "Camping": [
+  "Route.lua"
+ ],
+ "Cancel": [
+  "UI.lua"
+ ],
+ "Cenarion Circle": [
+  "the data"
+ ],
+ "Centaur": [
+  "the data"
+ ],
+ "Church of the Light": [
+  "the data"
+ ],
+ "Class": [
+  "Route.lua"
+ ],
+ "Clear every pick": [
+  "UI.lua"
+ ],
+ "Click a quest in the list to mark where it starts: on your maps, and with one line in chat.": [
+  "UI.lua"
+ ],
+ "Click to open your journey.": [
+  "UI.lua"
+ ],
+ "Cooking & brewing": [
+  "the data"
+ ],
+ "Count quests whose side is not on record": [
+  "UI.lua"
+ ],
+ "Crafting & trade": [
+  "the data"
+ ],
+ "Crime & intrigue": [
+  "the data"
+ ],
+ "Crime & outlaws": [
+  "the data"
+ ],
+ "Cult of the Damned": [
+  "the data"
+ ],
+ "Cults & old gods": [
+  "the data"
+ ],
+ "Dark comedy": [
+  "the data"
+ ],
+ "Darrowshire": [
+  "the data"
+ ],
+ "Deals & merchants": [
+  "the data"
+ ],
+ "Delete \"%s\"": [
+  "UI.lua"
+ ],
+ "Delphi only advises. It never accepts, hands in or abandons a quest for you.": [
+  "UI.lua"
+ ],
+ "Delphi's options": [
+  "UI.lua"
+ ],
+ "Delphi's options are in the game's Options, under AddOns.": [
+  "UI.lua"
+ ],
+ "Delphi: where this quest starts.": [
+  "UI.lua"
+ ],
+ "Delphi: where to get this.": [
+  "UI.lua"
+ ],
+ "Demons & dark cults": [
+  "the data"
+ ],
+ "Demons & warlocks": [
+  "the data"
+ ],
+ "DialogueUI's quest list is not built the way Delphi knows (%s). Nothing of it is touched; your journey's quests are named beside its window instead.": [
+  "UI.lua"
+ ],
+ "Dragons": [
+  "the data"
+ ],
+ "Dustwallow": [
+  "the data"
+ ],
+ "Earthen Ring": [
+  "the data"
+ ],
+ "East": [
+  "Core.lua"
+ ],
+ "Elementals": [
+  "the data"
+ ],
+ "Elsewhere": [
+  "UI.lua"
+ ],
+ "Elune": [
+  "the data"
+ ],
+ "Engineering": [
+  "the data"
+ ],
+ "Enough to reach 60": [
+  "UI.lua"
+ ],
+ "Expert": [
+  "Core.lua",
+  "Professions.lua"
+ ],
+ "Explorers' League": [
+  "the data"
+ ],
+ "Faith": [
+  "the data"
+ ],
+ "Faith & the Light": [
+  "the data"
+ ],
+ "Family & home": [
+  "the data"
+ ],
+ "Fel magic": [
+  "the data"
+ ],
+ "Festivals & fun": [
+  "the data"
+ ],
+ "Follow joined stories": [
+  "UI.lua"
+ ],
+ "From a quest": [
+  "Professions.lua"
+ ],
+ "Funny": [
+  "the data"
+ ],
+ "Furbolgs": [
+  "the data"
+ ],
+ "Gadgets & experiments": [
+  "the data"
+ ],
+ "Gnolls": [
+  "the data"
+ ],
+ "Grimtotem": [
+  "the data"
+ ],
+ "Hakkar": [
+  "the data"
+ ],
+ "Harpies": [
+  "the data"
+ ],
+ "Heartwarming": [
+  "the data"
+ ],
+ "Heroic": [
+  "the data"
+ ],
+ "Hillsbrad": [
+  "the data"
+ ],
+ "In its options you can have joined stories come along, replay your picks from the beginning, and be told when a profession is ready for its next tier.": [
+  "UI.lua"
+ ],
+ "It never accepts or hands in quests for you.": [
+  "UI.lua"
+ ],
+ "Journeyman": [
+  "Core.lua",
+  "Professions.lua"
+ ],
+ "Kirin Tor": [
+  "the data"
+ ],
+ "Kobolds & troggs": [
+  "the data"
+ ],
+ "Lays out every quest of your picks from the lowest level up, whatever level you are now.": [
+  "UI.lua"
+ ],
+ "Level %d": [
+  "UI.lua"
+ ],
+ "Level %s %s %s": [
+  "UI.lua"
+ ],
+ "Load": [
+  "UI.lua"
+ ],
+ "Lost lore & dragons": [
+  "the data"
+ ],
+ "Magic": [
+  "the data"
+ ],
+ "Magic & mages": [
+  "the data"
+ ],
+ "Map %d": [
+  "Map.lua"
+ ],
+ "Mood (overall)": [
+  "Picker.lua"
+ ],
+ "Mount": [
+  "Route.lua"
+ ],
+ "Mount Hyjal": [
+  "the data"
+ ],
+ "Murlocs": [
+  "the data"
+ ],
+ "Mystery": [
+  "the data"
+ ],
+ "Naga": [
+  "the data"
+ ],
+ "Name this Odyssey": [
+  "UI.lua"
+ ],
+ "Nature & druids": [
+  "the data"
+ ],
+ "Nature & the wild": [
+  "the data"
+ ],
+ "Necromancy": [
+  "the data"
+ ],
+ "Next on your journey": [
+  "UI.lua"
+ ],
+ "No place on record for %s": [
+  "Map.lua"
+ ],
+ "No professions found. If a heading in your skills window is folded shut, open it once.": [
+  "Professions.lua"
+ ],
+ "North": [
+  "Core.lua"
+ ],
+ "North-east": [
+  "Core.lua"
+ ],
+ "North-west": [
+  "Core.lua"
+ ],
+ "Nothing higher to learn.": [
+  "Professions.lua"
+ ],
+ "Nothing to pick up at this level. Open a topic on the left and add a pick.": [
+  "UI.lua"
+ ],
+ "ON YOUR JOURNEY": [
+  "UI.lua"
+ ],
+ "Odyssey": [
+  "UI.lua"
+ ],
+ "Off: your road holds only the stories that match your picks. On: a story also brings the ones it is joined to.": [
+  "UI.lua"
+ ],
+ "Ogres": [
+  "the data"
+ ],
+ "Old Gods & the Qiraji": [
+  "the data"
+ ],
+ "Open Delphi": [
+  "UI.lua"
+ ],
+ "Open your %s window once so Delphi can see what you already know.": [
+  "Professions.lua"
+ ],
+ "Pick the kind of journey you want. Delphi shows whether it reaches 60 and where to go next.": [
+  "UI.lua"
+ ],
+ "Pick what you want on the left: a mood, or what the stories are about. Each pick says how many quests it would add.": [
+  "UI.lua"
+ ],
+ "Pick-up spot not on record; marked in its zone": [
+  "Map.lua"
+ ],
+ "Pirates & the sea": [
+  "the data"
+ ],
+ "Professions": [
+  "Professions.lua"
+ ],
+ "Quest %s": [
+  "Core.lua"
+ ],
+ "Quilboar": [
+  "the data"
+ ],
+ "Recipe %s": [
+  "Professions.lua"
+ ],
+ "Redridge": [
+  "the data"
+ ],
+ "Replay my picks from the beginning": [
+  "UI.lua"
+ ],
+ "Replaying from the beginning. XP is not tracked.": [
+  "UI.lua"
+ ],
+ "Rescues": [
+  "the data"
+ ],
+ "Revenge & justice": [
+  "the data"
+ ],
+ "Right where you stand": [
+  "Core.lua"
+ ],
+ "Right-click to clear this mark.": [
+  "UI.lua"
+ ],
+ "Romantic": [
+  "the data"
+ ],
+ "Ruins & lost lore": [
+  "the data"
+ ],
+ "Runs dry at %s": [
+  "UI.lua"
+ ],
+ "SI:7": [
+  "the data"
+ ],
+ "Sad": [
+  "the data"
+ ],
+ "Satyrs": [
+  "the data"
+ ],
+ "Save": [
+  "UI.lua"
+ ],
+ "Save as a new Odyssey...": [
+  "UI.lua"
+ ],
+ "Save changes to \"%s\"": [
+  "UI.lua"
+ ],
+ "Save these picks as an Odyssey...": [
+  "UI.lua"
+ ],
+ "Save your picks as an Odyssey to use them on another character. Your professions are in the panel on the right.": [
+  "UI.lua"
+ ],
+ "Scarlet Crusade": [
+  "the data"
+ ],
+ "Self-check": [
+  "UI.lua"
+ ],
+ "Shadow & curses": [
+  "the data"
+ ],
+ "Shadow Council": [
+  "the data"
+ ],
+ "Silverpine": [
+  "the data"
+ ],
+ "Sold by a vendor": [
+  "Professions.lua"
+ ],
+ "Some stories lead straight into another: hand in the last quest of one and the game offers the first of the next.": [
+  "UI.lua"
+ ],
+ "South": [
+  "Core.lua"
+ ],
+ "South-east": [
+  "Core.lua"
+ ],
+ "South-west": [
+  "Core.lua"
+ ],
+ "Spies & schemes": [
+  "the data"
+ ],
+ "Spirits & elements": [
+  "the data"
+ ],
+ "Spooky": [
+  "the data"
+ ],
+ "Stop %d": [
+  "Map.lua"
+ ],
+ "Stranglethorn": [
+  "the data"
+ ],
+ "Tauren ways": [
+  "the data"
+ ],
+ "Tell me when a profession is ready for its next tier": [
+  "UI.lua"
+ ],
+ "That is on another continent.": [
+  "Core.lua",
+  "Professions.lua"
+ ],
+ "The Al'Aketh cult": [
+  "the data"
+ ],
+ "The Apothecaries": [
+  "the data"
+ ],
+ "The Defias": [
+  "the data"
+ ],
+ "The Desolace clans": [
+  "the data"
+ ],
+ "The High Order": [
+  "the data"
+ ],
+ "The Holy Light": [
+  "the data"
+ ],
+ "The Riverglades": [
+  "the data"
+ ],
+ "The Scourge war": [
+  "the data"
+ ],
+ "The Skyborne": [
+  "the data"
+ ],
+ "The Syndicate": [
+  "the data"
+ ],
+ "The Wetlands": [
+  "the data"
+ ],
+ "The bar shows the levels your picks cover and whether your road reaches 60. The map shows where it takes you.": [
+  "UI.lua"
+ ],
+ "The game has not handed over its world map yet.": [
+  "Map.lua"
+ ],
+ "The undead": [
+  "the data"
+ ],
+ "They are inside a dungeon; that is its way in.": [
+  "Core.lua"
+ ],
+ "Ticking it adds %d.": [
+  "Picker.lua"
+ ],
+ "Time": [
+  "the data"
+ ],
+ "Titans": [
+  "the data"
+ ],
+ "Trades & home": [
+  "the data"
+ ],
+ "Tribes": [
+  "the data"
+ ],
+ "Trolls": [
+  "the data"
+ ],
+ "Turns on the game's own low level quests setting, so those quest givers show their marks, and stops tracking XP.": [
+  "UI.lua"
+ ],
+ "Twilight's Hammer": [
+  "the data"
+ ],
+ "Twist ending": [
+  "the data"
+ ],
+ "Type /delphi professions to see them all at any time.": [
+  "UI.lua"
+ ],
+ "Type /delphi to open it at any time.": [
+  "UI.lua"
+ ],
+ "Type /delphi to open this window at any time, and /delphi welcome to read this again.": [
+  "UI.lua"
+ ],
+ "Undead & plague": [
+  "the data"
+ ],
+ "Untick it to come back to your own level; the game's setting goes back as it was.": [
+  "UI.lua"
+ ],
+ "Venture Co.": [
+  "the data"
+ ],
+ "Villainous": [
+  "the data"
+ ],
+ "Voodoo": [
+  "the data"
+ ],
+ "Waiting for the game to say which side you are on.": [
+  "UI.lua"
+ ],
+ "War": [
+  "the data"
+ ],
+ "War & battle": [
+  "the data"
+ ],
+ "Welcome to Delphi": [
+  "UI.lua"
+ ],
+ "West": [
+  "Core.lua"
+ ],
+ "When a profession's skill is high enough for Journeyman, Expert or Artisan, one line in the chat window says where to learn it:": [
+  "UI.lua"
+ ],
+ "Where it takes you": [
+  "UI.lua"
+ ],
+ "Wild gods": [
+  "the data"
+ ],
+ "Wildkin": [
+  "the data"
+ ],
+ "You know": [
+  "Professions.lua"
+ ],
+ "Your picks, kept under a name. Click to save them, load another, go back to how this one was saved, or clear every pick.": [
+  "UI.lua"
+ ],
+ "Your professions": [
+  "Professions.lua"
+ ],
+ "Your road to 60": [
+  "UI.lua"
+ ],
+ "a book": [
+  "Professions.lua"
+ ],
+ "a quest": [
+  "Professions.lua"
+ ],
+ "a trainer": [
+  "Professions.lua"
+ ],
+ "a vendor": [
+  "Professions.lua"
+ ],
+ "a zone not on record": [
+  "Core.lua",
+  "Professions.lua"
+ ],
+ "and %d more": [
+  "UI.lua"
+ ],
+ "and level %s": [
+  "Core.lua"
+ ],
+ "at %s in %s": [
+  "Core.lua"
+ ],
+ "at level %d": [
+  "Map.lua"
+ ],
+ "back to your own level. The game's low level quests setting is off again, as it was.": [
+  "Core.lua"
+ ],
+ "brighter: more quests   |cff70d487green|r: enough XP for the level": [
+  "UI.lua"
+ ],
+ "buy the book from %s in %s": [
+  "Core.lua"
+ ],
+ "changed": [
+  "UI.lua"
+ ],
+ "character": [
+  "UI.lua"
+ ],
+ "could not add Delphi to Options: %s": [
+  "UI.lua"
+ ],
+ "could not add Delphi to the minimap addon list: %s": [
+  "UI.lua"
+ ],
+ "could not build the aside: %s": [
+  "UI.lua"
+ ],
+ "could not build the welcome: %s": [
+  "UI.lua"
+ ],
+ "could not build the window: %s": [
+  "UI.lua"
+ ],
+ "could not show the aside: %s": [
+  "Core.lua"
+ ],
+ "could not update: %s": [
+  "Core.lua"
+ ],
+ "do the quest %s, from %s in %s": [
+  "Core.lua"
+ ],
+ "every pick is unticked. Saved Odysseys are untouched.": [
+  "Core.lua"
+ ],
+ "give it a name: /delphi odyssey save My Journey": [
+  "Core.lua"
+ ],
+ "in %s": [
+  "Core.lua"
+ ],
+ "in your log  -  %s": [
+  "UI.lua"
+ ],
+ "is loaded. Type /delphi to open it, or find Delphi in the addon list by the minimap.": [
+  "Core.lua"
+ ],
+ "its list could not be read": [
+  "UI.lua"
+ ],
+ "its list is not where it was": [
+  "UI.lua"
+ ],
+ "its rows no longer say which quest they are": [
+  "UI.lua"
+ ],
+ "its rows no longer say which quests are on offer": [
+  "UI.lua"
+ ],
+ "its window is no longer a frame": [
+  "UI.lua"
+ ],
+ "levels %d-%d": [
+  "Map.lua"
+ ],
+ "mark cleared.": [
+  "Core.lua"
+ ],
+ "no Odyssey is saved as \"%s\".": [
+  "Core.lua"
+ ],
+ "no Odyssey is saved yet. /delphi odyssey save My Journey keeps your picks under a name.": [
+  "Core.lua"
+ ],
+ "no professions found. (Open your skills window once if a heading there is folded shut.)": [
+  "Core.lua"
+ ],
+ "none yet": [
+  "UI.lua"
+ ],
+ "not saved": [
+  "UI.lua"
+ ],
+ "numbered: your next stops   larger: more quests   point at a circle for what is there": [
+  "UI.lua"
+ ],
+ "place not on record": [
+  "UI.lua",
+  "Professions.lua"
+ ],
+ "quest": [
+  "Professions.lua"
+ ],
+ "quests in your picks, from the beginning": [
+  "UI.lua"
+ ],
+ "quests on your road so far": [
+  "UI.lua"
+ ],
+ "quests take you to 60": [
+  "UI.lua"
+ ],
+ "replaying from the beginning. Delphi could not find the game's low level quests setting:": [
+  "Core.lua"
+ ],
+ "replaying from the beginning. The game's low level quests setting is now on, so those quest givers show their marks. XP is not tracked while this is on.": [
+  "Core.lua"
+ ],
+ "replaying from the beginning. XP is not tracked while this is on.": [
+  "Core.lua"
+ ],
+ "saved your picks as the Odyssey \"%s\".": [
+  "Core.lua",
+  "UI.lua"
+ ],
+ "should teach": [
+  "Professions.lua"
+ ],
+ "somewhere in %s": [
+  "Map.lua"
+ ],
+ "switch it on yourself (the game's Options, or the minimap's tracking menu) to see those quest givers' marks.": [
+  "Core.lua"
+ ],
+ "teaches": [
+  "Professions.lua"
+ ],
+ "that zone": [
+  "Core.lua"
+ ],
+ "the Odyssey \"%s\" is deleted. Your picks stay as they are.": [
+  "Core.lua"
+ ],
+ "the game's Options cannot be opened in the middle of a fight. Try again in a moment.": [
+  "UI.lua"
+ ],
+ "the quest giver": [
+  "Core.lua"
+ ],
+ "the trainer": [
+  "Core.lua"
+ ],
+ "the trainer, the book and who sells it, or the quest.": [
+  "UI.lua"
+ ],
+ "this zone": [
+  "Map.lua"
+ ],
+ "to save your picks under a name: /delphi odyssey save My Journey": [
+  "UI.lua"
+ ],
+ "train with %s in %s": [
+  "Core.lua"
+ ],
+ "version %s, data from game build %s": [
+  "Core.lua"
+ ],
+ "where is not on record": [
+  "Professions.lua"
+ ],
+ "your picks are back to the Odyssey \"%s\" as saved.": [
+  "Core.lua"
+ ],
+ "your picks are not from a saved Odyssey, so there is nothing to go back to.": [
+  "Core.lua"
+ ],
+ "your picks are now the Odyssey \"%s\".": [
+  "Core.lua"
+ ]
+}
