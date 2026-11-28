@@ -1129,13 +1129,20 @@ function D.Road()
     return D.road
 end
 
--- Does this creature have a quest on the journey still to be picked up?
-local function WantsBadge(npc, log)
+-- Does this creature have a quest on the journey that the player can pick up now?
+local function WantsBadge(npc, log, level)
     local quests = npc and Givers()[npc]
     if not quests then return false end
     local road = D.Road()
+    local all = D.data and D.data.quests
     for _, id in ipairs(quests) do
-        if road[id] and not log[id] then return true end       -- quests already done are never on the road
+        if road[id] and not log[id] then
+            local q = all and all[id]
+            if q then
+                local min = q.m or math.max(1, q.l - 3)
+                if min <= level and q.l <= level + 2 then return true end
+            end
+        end
     end
     return false
 end
@@ -1165,9 +1172,10 @@ end
 function UI.RefreshPlates()
     if not D.db or next(plates) == nil then return end
     local log = D.LogSet()
+    local level = tonumber(D.plain(D.call(UnitLevel, "player"))) or 0
     local shown = 0
     for unit, npc in pairs(plates) do
-        local on = WantsBadge(npc, log)
+        local on = WantsBadge(npc, log, level)
         ShowBadge(unit, on)
         if on then shown = shown + 1 end
     end
@@ -1191,7 +1199,8 @@ function UI.PlateAdded(unit)
     end
     seen.readable = (seen.readable or 0) + 1                      -- the game let us read which creature this is
     plates[unit] = npc
-    local on = WantsBadge(npc, D.LogSet())
+    local level = tonumber(D.plain(D.call(UnitLevel, "player"))) or 0
+    local on = WantsBadge(npc, D.LogSet(), level)
     if on then seen.badged = (seen.badged or 0) + 1 end
     ShowBadge(unit, on)
 end

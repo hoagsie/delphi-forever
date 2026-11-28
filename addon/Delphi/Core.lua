@@ -959,7 +959,22 @@ end
 
 function events.QUEST_TURNED_IN(questID, xp, money)
     questID = tonumber(plain(questID))
-    if questID then RecordQuest(Seen().turnedIn, questID, { xp = plain(xp), money = plain(money) }) end
+    if questID then
+        RecordQuest(Seen().turnedIn, questID, { xp = plain(xp), money = plain(money) })
+        if D.road then D.road[questID] = nil end
+        if D.roadView and D.roadView.used then
+            for i = #D.roadView.used, 1, -1 do
+                if D.roadView.used[i].id == questID then
+                    table.remove(D.roadView.used, i)
+                    break
+                end
+            end
+        end
+        if D.UI then
+            if D.UI.RefreshQuestList then pcall(D.UI.RefreshQuestList) end
+            if D.UI.RefreshPlates then pcall(D.UI.RefreshPlates) end
+        end
+    end
     D.Refresh()
 end
 
