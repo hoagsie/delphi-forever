@@ -1,5 +1,38 @@
 # Changes
 
+## 0.1.5 (2026-11-28)
+
+- A mark clears itself once it has done its job, with a line in chat: when you talk to someone who offers the marked
+  quest, or to the marked trainer or seller; when you come within 20 yards of a marked spot that has no one to talk
+  to, or of a dungeon's way in; when you step into a marked area where a start item drops (or come within 60 yards
+  of a small one); and when you enter the zone of a quest whose spot is not on record.
+- Quests that start from an item now have a spot: where the one creature that drops it stands, where the creatures that
+  drop it gather in the quest's own zone, where it lies, the way in of the dungeon it comes from, where you hand in the
+  quest that rewards it, or where the item it comes inside is found. The chat line says which. Where the creatures keep
+  to several places, the zone's map marks each of them on its own, the way the game marks a quest's area, with the pin
+  where they are thickest.
+- Craftsman's Writs are left off the road: they are crafting orders for reputation, not a way to 60.
+- The road does lower quests first: a lower quest next door comes before higher ones at hand, so you do not outgrow it
+  on the way. Quests across the sea still wait their turn.
+- Delphi's nameplate mark waits for what the game says must be done first, not only for the step before in a story.
+- "Journey" is now "Odyssey" everywhere, in every language.
+- After more consideration, a few refinements to the last two versions:
+  - The road picks up from the zone of your last hand-in (or, before any, where you did most of your quests over the
+    last five levels) rather than from your race's starting zone.
+  - A later step of a story no longer puts Delphi's mark on its giver's nameplate while the step before it is still to do.
+  - A quest you hand in stays off the road even when the game is slow to count it as done.
+  - `/delphi about` shows the current version.
+  - Chinese: two chat lines read more naturally.
+
+## 0.1.4 (2026-11-28)
+
+- A quest you hand in leaves the quest list at once.
+- Delphi's nameplate mark shows only on someone with a quest on your road that is within your level now.
+
+## 0.1.3 (2026-11-28)
+
+- The road no longer reshuffles around the zone you stand in.
+
 ## 0.1.2 (2026-11-28)
 
 - Fixed: picks were kept once for the whole account, so a new character started with another character's journey.

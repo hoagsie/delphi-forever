@@ -14,6 +14,7 @@ local function test(name, fn)
     if D.ForgetProfessionIds then D.ForgetProfessionIds() end
     if D.UI and D.UI.ForgetQuestList then D.UI.ForgetQuestList() end
     if D.ForgetTitles then D.ForgetTitles() end
+    if D.ForgetHandIns then D.ForgetHandIns() end
     if DelphiQuestListSkins then for i = #DelphiQuestListSkins, 1, -1 do DelphiQuestListSkins[i] = nil end end
     Stub.reset()
     DelphiDB = nil
@@ -496,7 +497,7 @@ end)
 
 test("a quest whose giver is inside a dungeon says so, and points at the way in", function()
     local id
-    for i, q in pairs(REAL.quests) do if q.pi and q.p and (not id or i < id) then id = i end end
+    for i, q in pairs(REAL.quests) do if q.pi and q.p and q.gv and (not id or i < id) then id = i end end
     truthy(id, "the real data has such quests")
     local q = REAL.quests[id]
     local line = D.LookoutLine({ id = id, pos = q.p, map = q.z })
@@ -1621,7 +1622,7 @@ test("clicking a quest marks its pick-up spot on Delphi's map and on the game's"
     truthy(math.abs(m.markAt.y - (r[3] + q.pos[3] * (r[4] - r[3])) * m.artH) < 1e-6, "down")
 
     local canvas, pin = WorldMapFrame:GetCanvas(), nil
-    for _, frame in ipairs(Stub.frames) do if frame._parent == canvas then pin = frame end end
+    for _, frame in ipairs(Stub.frames) do if frame._parent == canvas and frame ~= D.UI.MarkedArea() then pin = frame end end
     truthy(pin and pin:IsShown(), "and a pin on the game's map")
     eq(pin._point[1], "CENTER")
     eq(pin._point[2], canvas, "anchored to the canvas")
@@ -1681,6 +1682,29 @@ test("clicking a quest marks its pick-up spot on Delphi's map and on the game's"
     D.UI.Mark({ id = 999002, map = 0 })
     truthy(not m.mark:IsShown() and DelphiFrame.mapnote:GetText():find("No place on record"), "a quest with no place says so")
     D.UI.Mark({ id = 999002, map = 0 })
+
+    -- Talking to the giver NPC clears the mark, even when the quest has no gv in the data.
+    D.UI.Mark(q)
+    truthy(pin:IsShown(), "marked again for the arrival test")
+    Stub.gossip = { { questID = q.id } }
+    Stub.fire("GOSSIP_SHOW")
+    Stub.flush()
+    truthy(not pin:IsShown() and D.UI.MarkedQuest() == nil, "cleared when the NPC offers the marked quest")
+
+    -- A zone-only mark clears with the right message.
+    D.UI.Mark({ id = q.id, map = q.pos[1] })
+    Stub.gossip = { { questID = q.id } }
+    Stub.fire("GOSSIP_SHOW")
+    Stub.flush()
+    truthy(D.UI.MarkedQuest() == nil, "zone-level mark also cleared on arrival")
+
+    -- QUEST_DETAIL clears it too (single-quest giver skips gossip).
+    D.UI.Mark(q)
+    Stub.offerOnScreen = q.id
+    Stub.fire("QUEST_DETAIL")
+    Stub.flush()
+    truthy(not pin:IsShown() and D.UI.MarkedQuest() == nil, "cleared when QUEST_DETAIL shows the marked quest")
+    Stub.offerOnScreen = nil
 end)
 
 test("which way and how far: yards and a compass point from where you stand", function()
@@ -1699,6 +1723,268 @@ test("which way and how far: yards and a compass point from where you stand", fu
     Stub.noWorld[1429] = nil
     Stub.player.x = Stub.SECRET
     eq(D.Offset({ 1429, 0.5, 0.84 }), nil, "the game will not say where you are")
+end)
+
+-- A shipped quest whose pick-up spot comes from its start item, chosen by `want(row)`.
+local function dropMark(want)
+    local ids = {}
+    for id, r in pairs(REAL.quests) do if r.dr and r.p and want(r) then ids[#ids + 1] = id end end
+    table.sort(ids)
+    local id = ids[1]
+    return id and { id = id, map = REAL.quests[id].z, pos = REAL.quests[id].p } or nil
+end
+
+test("a quest that starts from an item: its spot is where the item drops or lies, and no one there is called its giver", function()
+    for id, r in pairs(REAL.quests) do
+        if r.dr then
+            truthy(r.gv == nil, "a creature that drops a start item is not shipped as a giver: " .. id)
+            truthy(r.dn == nil or r.dr == 1, "only one dropping creature is named: " .. id)
+        end
+    end
+    local one = dropMark(function(r) return r.dr == 1 and r.dn and not r.pi and not r.az end)
+    local many = dropMark(function(r) return r.dr == 2 and not r.pi and not r.az end)
+    local found = dropMark(function(r) return r.dr == 3 and not r.pi and not r.az end)
+    local inside = dropMark(function(r) return r.pi end)
+    truthy(one and many and found and inside, "the data has each kind")
+    Stub.player.map, Stub.player.x, Stub.player.y = one.pos[1], one.pos[2], one.pos[3]
+    Stub.tooltips[("unit:Creature-0-0-0-0-%d-0000000000"):format(REAL.quests[one.id].dn)] = { lines = { { leftText = "Old Sharpclaw" } } }
+    for _, case in ipairs({ { one, "it starts from an item dropped by Old Sharpclaw in Map " }, { many, "it starts from an item that creatures drop in Map " },
+                            { found, "it starts from an item found in Map " }, { inside, "it starts from an item found inside a dungeon. The way in is in Map " } }) do
+        local q = case[1]
+        Stub.titles[q.id] = "Item Quest"
+        Stub.chat = {}
+        D.UI.Mark(q)
+        Stub.flush()
+        local said = Stub.chat[#Stub.chat] or ""
+        truthy(said:find("Item Quest: " .. case[2], 1, true), said)
+        truthy(not said:find("quest giver", 1, true), "no giver is spoken of: " .. said)
+        D.UI.Mark(q)
+    end
+    local q = dropMark(function(r) return r.dr == 1 and not r.dn end)
+    if q then
+        Stub.titles[q.id] = "Item Quest"
+        Stub.chat = {}
+        D.UI.Mark(q)
+        Stub.flush()
+        truthy((Stub.chat[#Stub.chat] or ""):find("dropped by a creature", 1, true), "an object, not a creature, gets no made-up name")
+        D.UI.Mark(q)
+    end
+end)
+
+test("a start item that is another quest's reward, or comes inside another item, says so", function()
+    local reward = dropMark(function(r) return r.dr == 4 and r.dq end)
+    truthy(reward, "the data has a start item that another quest rewards")
+    local dq = REAL.quests[reward.id].dq
+    Stub.titles[reward.id], Stub.titles[dq] = "The Next Step", "The Step Before"
+    Stub.player.map, Stub.player.x, Stub.player.y = reward.pos[1], reward.pos[2], reward.pos[3]
+    Stub.chat = {}
+    D.UI.Mark(reward)
+    Stub.flush()
+    local said = Stub.chat[#Stub.chat] or ""
+    truthy(said:find("The Next Step: it starts from an item you get for handing in The Step Before, in Map " .. reward.pos[1] .. ".", 1, true), said)
+    D.UI.Mark(reward)
+    local inner = dropMark(function(r) return r.dc end)
+    truthy(inner, "the data has a start item that comes inside another")
+    Stub.titles[inner.id] = "Inside"
+    Stub.chat = {}
+    D.UI.Mark(inner)
+    Stub.flush()
+    said = Stub.chat[#Stub.chat] or ""
+    truthy(said:find("The item comes inside another one that is found there.", 1, true), said)
+    D.UI.Mark(inner)
+    Stub.flush()
+end)
+
+test("a quest whose start item drops all over its own zone is placed in that zone, with the zone marked", function()
+    -- Crystal in the Mountains: its pendant drops from creatures in a dozen zones, most of them in Stranglethorn, but the
+    -- quest is Arathi's, so Arathi is where it is placed.
+    local row = REAL.quests[635]
+    truthy(row.p and row.p[1] == row.z and row.az and row.ar, "in its own zone, with the area most of that zone")
+    local q = { id = 635, map = row.z, pos = row.p }
+    Stub.titles[635] = "Crystal in the Mountains"
+    Stub.chat = {}
+    D.UI.Mark(q)
+    Stub.flush()
+    local said = Stub.chat[#Stub.chat] or ""
+    truthy(said:find("Crystal in the Mountains: it starts from an item that creatures drop all over Map " .. row.z .. ". It might take some searching.", 1, true), said)
+    Stub.worldMapID = row.z
+    WorldMapFrame:Show()
+    D.UI.Mark(q)
+    D.UI.Mark(q)
+    local area = D.UI.MarkedArea()
+    truthy(area and area:IsShown(), "the zone's map marks the area")
+    truthy(#row.ar >= 2, "each group of spawns enveloped on its own, not one shape over all of them: " .. #row.ar)
+    truthy(D.UI.InOutlines(row.ar, row.p[2], row.p[3]), "the pin stands inside one of them")
+    D.UI.Mark(q)
+    WorldMapFrame:Hide()
+    Stub.flush()
+end)
+
+test("where a start item drops over an area, the zone's map shows the area the game's way, with the pin inside it", function()
+    local q = dropMark(function(r) return r.ar and not r.az and not r.pi end)
+    truthy(q, "the data has such an area")
+    local outlines = REAL.quests[q.id].ar
+    truthy(D.UI.InOutlines(outlines, q.pos[2], q.pos[3]), "the spot is inside its area")
+    Stub.worldMapID = q.pos[1]
+    WorldMapFrame:Show()
+    D.UI.Mark(q)
+    local area = D.UI.MarkedArea()
+    truthy(area and area:IsShown(), "shown on the zone's own map")
+    local canvas = WorldMapFrame:GetCanvas()
+    local w, h = canvas:GetWidth(), canvas:GetHeight()
+    local sides = 0
+    for _, poly in ipairs(outlines) do sides = sides + #poly / 2 end
+    local function shown(list) local n = 0 for _, r in ipairs(list) do if r:IsShown() then n = n + 1 end end return n end
+    eq(shown(area.fills), sides, "one triangle of fill for each side of each outline")
+    eq(shown(area.edges), sides, "and one stretch of edge")
+    eq(area.fills[1]._texture, "Interface\\WorldMap\\UI-QuestBlob-Inside", "the game's own fill")
+    eq(area.edges[1]._texture, "Interface\\WorldMap\\UI-QuestBlob-Outside", "and its own edge")
+    -- The first triangle runs from the middle of the first outline to its first side, on the canvas (down is negative).
+    local poly, n, cx, cy = outlines[1], #outlines[1] / 2, 0, 0
+    for k = 1, n do cx, cy = cx + poly[2 * k - 1] / n, cy + poly[2 * k] / n end
+    local v = area.fills[1]._vertices
+    truthy(math.abs(v[1][1] - cx * w) < 1e-6 and math.abs(v[1][2] + cy * h) < 1e-6, "its first corner at the outline's middle")
+    truthy(math.abs(v[2][1] - poly[1] * w) < 1e-6 and math.abs(v[2][2] - (1 - poly[2] * h)) < 1e-6, "its second at the outline's first point")
+    truthy(v[3][1] == v[4][1] and v[3][2] + 1 == v[4][2], "its last two corners on one point: a triangle")
+    eq(area.edges[1]._start[3], poly[1] * w, "the edge starts at the first point")
+    Stub.worldMapID = 1414
+    Stub.runHooks(WorldMapFrame, "OnMapChanged")
+    truthy(not area:IsShown(), "the continent shows the pin alone")
+    Stub.worldMapID = q.pos[1]
+    Stub.runHooks(WorldMapFrame, "OnMapChanged")
+    truthy(area:IsShown(), "back on the zone's map")
+    D.UI.Mark(q)
+    truthy(not area:IsShown(), "gone with the mark")
+    local plain = markable()
+    D.UI.Mark(plain)
+    truthy(not area:IsShown(), "a quest someone gives has no area")
+    D.UI.Mark(plain)
+    WorldMapFrame:Hide()
+    Stub.flush()
+end)
+
+test("a mark with no one to talk to clears when you reach it, after you have been away from it", function()
+    D.UI.Open()
+    local found = dropMark(function(r) return r.dr == 3 and not r.pi and not r.ar end)
+    local many = dropMark(function(r) return r.dr == 2 and not r.pi and not r.ar end)
+    local inside = dropMark(function(r) return r.pi end)
+    Stub.titles[found.id], Stub.titles[many.id], Stub.titles[inside.id] = "A Chest", "A Pack", "A Door"
+    -- marked while standing on the spot: it stays until the player has gone and come back
+    Stub.player.map, Stub.player.x, Stub.player.y = found.pos[1], found.pos[2], found.pos[3]
+    D.UI.Mark(found)
+    D.UI.PlaceMinimapMark()
+    truthy(D.UI.MarkedQuest() ~= nil, "not cleared at once when marked on the spot")
+    Stub.player.x = found.pos[2] + 0.1                            -- 100 yards off
+    D.UI.PlaceMinimapMark()
+    truthy(D.UI.MarkedQuest() ~= nil, "still marked 100 yards off")
+    Stub.chat = {}
+    Stub.player.x = found.pos[2] + 0.015                          -- 15 yards off
+    D.UI.PlaceMinimapMark()
+    truthy(D.UI.MarkedQuest() == nil, "cleared within 20 yards")
+    eq(Stub.chat[#Stub.chat], "|cffcba657Delphi|r  You have reached the spot for A Chest. Mark cleared.")
+    -- a small cluster of creatures that drop the item is reached at 60 yards, with a word that it may take some looking
+    Stub.player.map, Stub.player.x, Stub.player.y = many.pos[1], many.pos[2] + 0.2, many.pos[3]
+    D.UI.Mark(many)
+    D.UI.PlaceMinimapMark()
+    Stub.player.x = many.pos[2] + 0.05
+    D.UI.PlaceMinimapMark()
+    truthy(D.UI.MarkedQuest() == nil, "a small cluster is reached within 60 yards")
+    truthy(Stub.chat[#Stub.chat]:find("You are in the area for A Pack. It might take some searching to find.", 1, true), Stub.chat[#Stub.chat])
+    -- a wide one is reached by stepping into its area, however far that is from the spot
+    local wide = dropMark(function(r) return r.ar and not r.pi end)
+    local outlines = REAL.quests[wide.id].ar
+    Stub.titles[wide.id] = "A Valley"
+    Stub.player.map, Stub.player.x, Stub.player.y = wide.pos[1], 0.002, 0.002
+    truthy(not D.UI.InOutlines(outlines, 0.002, 0.002), "the map's corner is outside every outline")
+    D.UI.Mark(wide)
+    D.UI.PlaceMinimapMark()
+    truthy(D.UI.MarkedQuest() ~= nil, "outside the area: still marked")
+    Stub.player.x, Stub.player.y = wide.pos[2], wide.pos[3]
+    D.UI.PlaceMinimapMark()
+    truthy(D.UI.MarkedQuest() == nil, "inside an outline: reached")
+    truthy(Stub.chat[#Stub.chat]:find("You are in the area for A Valley.", 1, true), Stub.chat[#Stub.chat])
+    -- the way in of a dungeon
+    Stub.player.map, Stub.player.x, Stub.player.y = inside.pos[1], inside.pos[2] + 0.2, inside.pos[3]
+    D.UI.Mark(inside)
+    D.UI.PlaceMinimapMark()
+    Stub.player.x = inside.pos[2]
+    D.UI.PlaceMinimapMark()
+    truthy(Stub.chat[#Stub.chat]:find("You have reached the way in for A Door.", 1, true), Stub.chat[#Stub.chat])
+    -- a quest given by someone is not done by standing beside them
+    local q = markable()
+    Stub.player.map, Stub.player.x, Stub.player.y = q.pos[1], q.pos[2] + 0.2, q.pos[3]
+    D.UI.Mark(q)
+    D.UI.PlaceMinimapMark()
+    Stub.player.x = q.pos[2]
+    D.UI.PlaceMinimapMark()
+    truthy(D.UI.MarkedQuest() ~= nil, "a giver's mark waits for them to be talked to")
+    D.UI.Mark(q)
+    Stub.flush()
+end)
+
+test("a mark that knows only the zone clears when you enter the zone", function()
+    Stub.titles[999001] = "Zone Only"
+    Stub.player.map = 1430
+    D.UI.Mark({ id = 999001, map = 1429 })
+    Stub.flush()
+    Stub.fire("ZONE_CHANGED_NEW_AREA")
+    truthy(D.UI.MarkedQuest() ~= nil, "another zone leaves it")
+    Stub.chat = {}
+    Stub.player.map = 1429
+    Stub.fire("ZONE_CHANGED_NEW_AREA")
+    truthy(D.UI.MarkedQuest() == nil, "entering its zone clears it")
+    eq(Stub.chat[#Stub.chat], "|cffcba657Delphi|r  You are in the right zone for Zone Only. It might take some searching to find.")
+    D.UI.Mark({ id = 999001, map = 1415 })                         -- a map within the marked one counts as in it
+    Stub.flush()
+    Stub.fire("ZONE_CHANGED_NEW_AREA")
+    truthy(D.UI.MarkedQuest() == nil, "a zone within the marked map counts")
+    Stub.flush()
+end)
+
+test("talking to someone clears a mark only when they offer the marked quest, or are the marked trainer", function()
+    local q = markable()
+    local gv = REAL.quests[q.id].gv
+    Stub.npc.guid = ("Creature-0-0-0-0-%d-0000000000"):format(gv)
+    D.UI.Mark(q)
+    Stub.gossip = {}
+    Stub.fire("GOSSIP_SHOW")
+    Stub.flush()
+    truthy(D.UI.MarkedQuest() ~= nil, "the giver not offering it yet leaves the mark")
+    Stub.gossip = { { questID = q.id } }
+    Stub.fire("GOSSIP_SHOW")
+    Stub.flush()
+    truthy(D.UI.MarkedQuest() == nil, "offering it clears the mark")
+    Stub.gossip = {}
+    local trainer = { id = "recipe:1", pos = { q.pos[1], q.pos[2], q.pos[3] }, map = q.pos[1], npc = 4321, title = "Expert Herbalism" }
+    D.UI.Mark(trainer)
+    Stub.flush()
+    Stub.npc.guid = "Creature-0-0-0-0-9999-0000000000"
+    Stub.fire("TRAINER_SHOW")
+    Stub.flush()
+    truthy(D.UI.MarkedQuest() ~= nil, "another trainer leaves it")
+    Stub.chat = {}
+    Stub.npc.guid = "Creature-0-0-0-0-4321-0000000000"
+    Stub.fire("MERCHANT_SHOW")
+    Stub.flush()
+    truthy(D.UI.MarkedQuest() == nil, "the marked one clears it")
+    eq(Stub.chat[#Stub.chat], "|cffcba657Delphi|r  Found Expert Herbalism. Mark cleared.")
+end)
+
+test("a quest handed in stays done although the game is slow to list it, and the road picks up where it was", function()
+    local q = markable()
+    local row = REAL.quests[q.id]
+    Stub.completed[q.id] = nil
+    Stub.fire("QUEST_TURNED_IN", q.id, 100, 0)
+    Stub.flush()
+    truthy(D.CompletedSet()[q.id], "counted as done for the session")
+    truthy(not D.Road()[q.id], "and not back on the road after the rebuild")
+    eq(D.me.lastZone, row.z, "the zone it was in is kept")
+    eq(D.Anchor(D.Character()), row.z, "and the road picks up from there")
+    D.me.lastZone = nil
+    D.ForgetHandIns()
+    local c = D.Character()
+    local first = D.data.starts[c.raceBase .. "|" .. c.side]
+    eq(D.Anchor(c), first, "with nothing done, it starts where the race begins")
 end)
 
 test("marking a quest says who to look for, where, and how far, in the game's own names", function()
@@ -1838,7 +2124,7 @@ test("the aside names the journey's quests a giver offers, sits beside the giver
     show("GOSSIP_SHOW")
     truthy(DelphiAside:IsShown(), "a list of one still gets the note")
     eq(DelphiAside.rows[1]:GetText(), "First On The Road", "naming the quest")
-    eq(DelphiAside.head:GetText(), "ON YOUR JOURNEY")
+    eq(DelphiAside.head:GetText(), "ON YOUR ODYSSEY")
     Stub.gossip = { { questID = 999999 } }
     show("GOSSIP_SHOW")
     truthy(not DelphiAside:IsShown(), "and a list of one that is not on the journey gets none")
@@ -1852,12 +2138,12 @@ test("the aside names the journey's quests a giver offers, sits beside the giver
     Stub.gossip = { { questID = second }, { questID = first } }
     show("GOSSIP_SHOW")
     truthy(DelphiAside:IsShown() and DelphiAside.all, "shown as one line")
-    eq(DelphiAside.head:GetText(), "ALL ON YOUR JOURNEY")
+    eq(DelphiAside.head:GetText(), "ALL ON YOUR ODYSSEY")
     truthy(not DelphiAside.rows[1]:IsShown(), "no names listed")
     Stub.fire("GOSSIP_CLOSED")
     Stub.gossip = { { questID = 999999 }, { questID = second }, { questID = first } }
     show("GOSSIP_SHOW")
-    eq(DelphiAside.head:GetText(), "ON YOUR JOURNEY", "and back to naming them when only some are")
+    eq(DelphiAside.head:GetText(), "ON YOUR ODYSSEY", "and back to naming them when only some are")
     Stub.fire("GOSSIP_CLOSED")
 
     -- a giver that opens onto a list; and no event when its window goes
@@ -2059,13 +2345,80 @@ test("the pin shows on the continent map too, where the game places the zone", f
     Stub.rect[q.pos[1]] = { 0.2, 0.4, 0.5, 0.7 }                -- as GetMapRectOnMap answers for any wider map in the stand-in
     D.UI.Mark(q)
     local canvas, pin = WorldMapFrame:GetCanvas(), nil
-    for _, frame in ipairs(Stub.frames) do if frame._parent == canvas then pin = frame end end
+    for _, frame in ipairs(Stub.frames) do if frame._parent == canvas and frame ~= D.UI.MarkedArea() then pin = frame end end
     truthy(pin and pin:IsShown(), "shown on the wider map")
     truthy(math.abs(pin._point[4] - 1000 * (0.2 + q.pos[2] * 0.2)) < 1e-9 and math.abs(pin._point[5] + 600 * (0.5 + q.pos[3] * 0.2)) < 1e-9, "inside the zone's place on it")
     Stub.noRect[q.pos[1]] = true
     Stub.runHooks(WorldMapFrame, "OnMapChanged")
     truthy(not pin:IsShown(), "hidden on a map the zone is not part of")
     D.UI.Mark(q)
+    Stub.flush()
+end)
+
+test("a later step of a run gets no nameplate mark while the step before it is still to do", function()
+    allPicks()
+    Stub.player.level = 20
+    D.roadStale = true
+    local road = D.Road()
+    local by = {}
+    for id in pairs(road) do
+        local g = REAL.quests[id].gv
+        if g then by[g] = (by[g] or 0) + 1 end
+    end
+    local step
+    for _, q in ipairs(D.roadView.used) do
+        local r = REAL.quests[q.id]
+        if q.prev and r.gv and not r.po and not r.pa and by[r.gv] == 1 and (r.m or r.l - 3) <= 20 and r.l <= 22 then step = q break end
+    end
+    truthy(step, "a later step within reach, with no prerequisites on record, whose giver gives nothing else on the road")
+    local function badgeOn(plate)
+        for _, frame in ipairs(Stub.frames) do if frame._parent == plate and frame:IsShown() then return frame end end
+    end
+    local plate = Stub.new("Frame")
+    Stub.plates = { nameplate1 = plate }
+    Stub.units = { nameplate1 = ("Creature-0-1-0-1-%d-00001"):format(REAL.quests[step.id].gv) }
+    Stub.fire("NAME_PLATE_UNIT_ADDED", "nameplate1")
+    truthy(not badgeOn(plate), "not marked while the step before is to do: " .. step.id .. " after " .. step.prev.id)
+    Stub.fire("NAME_PLATE_UNIT_REMOVED", "nameplate1")
+    Stub.fire("QUEST_TURNED_IN", step.prev.id, 0, 0)
+    Stub.fire("NAME_PLATE_UNIT_ADDED", "nameplate1")
+    truthy(badgeOn(plate), "marked once the step before is handed in")
+    Stub.fire("NAME_PLATE_UNIT_REMOVED", "nameplate1")
+    Stub.flush()
+end)
+
+test("where QuestieDB says what must be done first, the nameplate mark waits for exactly that", function()
+    allPicks()
+    Stub.player.level = 20
+    D.roadStale = true
+    local road = D.Road()
+    local by = {}
+    for id in pairs(road) do
+        local g = REAL.quests[id].gv
+        if g then by[g] = (by[g] or 0) + 1 end
+    end
+    local id, need
+    for qid in pairs(road) do
+        local r = REAL.quests[qid]
+        local step = D.roadSteps[qid]
+        if r.po and #r.po == 1 and not r.pa and r.gv and by[r.gv] == 1 and (r.m or r.l - 3) <= 20 and r.l <= 22
+            and not (step and step.prev) and (not id or qid < id) then id, need = qid, r.po[1] end
+    end
+    truthy(id, "a quest within reach that waits on one other, which is not the step before it in a run")
+    local function badgeOn(plate)
+        for _, frame in ipairs(Stub.frames) do if frame._parent == plate and frame:IsShown() then return frame end end
+    end
+    local plate = Stub.new("Frame")
+    Stub.plates = { nameplate1 = plate }
+    Stub.units = { nameplate1 = ("Creature-0-1-0-1-%d-00001"):format(REAL.quests[id].gv) }
+    Stub.fire("NAME_PLATE_UNIT_ADDED", "nameplate1")
+    truthy(not badgeOn(plate), "not marked before " .. need .. " is done: " .. id)
+    Stub.fire("NAME_PLATE_UNIT_REMOVED", "nameplate1")
+    Stub.completed[need] = true
+    D.roadStale = true
+    Stub.fire("NAME_PLATE_UNIT_ADDED", "nameplate1")
+    truthy(badgeOn(plate), "marked once it is")
+    Stub.fire("NAME_PLATE_UNIT_REMOVED", "nameplate1")
     Stub.flush()
 end)
 
@@ -2092,7 +2445,7 @@ test("a quest giver with a journey quest still to pick up gets Delphi's mark on 
     -- Seen in game as speckle when the whole icon was squeezed into the mark: only the middle of the picture is used.
     local coords = badge.icon._coords
     truthy(coords and coords[2] - coords[1] <= 0.75 and coords[4] - coords[3] <= 0.75, "the picture's border and corners are left off, so it reads")
-    -- 20 was "pretty tiny"; 34 "almost eclipses the name itself" from a distance. A quarter off 34.
+    -- At 20 it was too small to see; at 34 it nearly hid the name from a distance. A quarter off 34.
     truthy(badge:GetWidth() >= 24 and badge:GetWidth() <= 28, "large enough to see, small enough not to crowd the name: " .. badge:GetWidth())
     truthy(math.abs((coords[1] + coords[2]) / 2 - 0.5) < 1e-9 and math.abs((coords[3] + coords[4]) / 2 - 0.5) < 1e-9, "and it is the middle")
     -- Seen in game squashed and smeared: the older SetMask call overrides the crop. The circle must come from a mask texture.
@@ -2528,7 +2881,7 @@ test("an overfull road says so, marks the levels, and offers the game's low leve
     DelphiFrame:Hide()
 end)
 
-test("the road: an overdue quest next door comes before the quests at hand; one across the sea waits", function()
+test("the road: a lower quest next door comes before the quests at hand; one across the sea waits", function()
     -- Level 33, standing in zone 1 with two quests of that level. Zone 2 is next door, zone 3 across the sea; each
     -- holds an old step (27) of a story whose next step (33) is still wanted.
     local function road(old)
@@ -2543,11 +2896,25 @@ test("the road: an overdue quest next door comes before the quests at hand; one 
     eq(view.legs[2].map, 1, "then the quests that were at hand")
     eq(view.legs[3].map, 3, "and last the old step across the sea: not worth the crossing while there is more to do here")
     eq(#view.used, 6, "all six are on the road")
-    -- a step only two levels under is not overdue: the quests at hand come first, as they always did
+    -- two levels lower next door is worth the walk; across the sea it still waits
     view = road(31)
-    eq(view.legs[1].map, 1, "nothing overdue: stay where you are")
+    eq(view.legs[1].map, 2, "two levels lower next door comes first")
+    eq(view.legs[#view.legs].map, 3, "the one across the sea still waits")
+    -- one level lower is close enough: the quests at hand come first
+    view = road(32)
+    eq(view.legs[1].map, 1, "a level lower is no reason to leave")
     eq(view.used[1].lv, 33)
     eq(view.legs[2].map, 2)
+end)
+
+test("the road: a stop ends before its quests get well above a lower one next door", function()
+    -- Level 34 in zone 1: a 34 and a 36 here, a 33 next door in zone 2. A level lower is no reason to leave, so the 34
+    -- comes first; the 36 waits until the 33 next door is done.
+    local view = simulate(tiny({ { id = 1, lv = 34, map = 1 }, { id = 3, lv = 36, map = 1 }, { id = 4, lv = 33, map = 2 } }), 34)
+    local at = {}
+    for i, q in ipairs(view.used) do at[q.id] = i end
+    eq(at[1], 1, "the 34 at hand first")
+    truthy(at[4] < at[3], "the 33 next door before the 36 here: " .. tostring(at[4]) .. ", " .. tostring(at[3]))
 end)
 
 -- The game's tracker as the list needs it: a frame, its background ending where its last block ends, its heading.
@@ -2599,7 +2966,7 @@ test("the quest list shows the next quests of the road, and a click marks one as
         truthy(row:IsShown() and row.Detail:GetText():find(tostring(road[i].lv), 1, true), "with its level")
         eq(row.Icon._texture, "Interface\\GossipFrame\\AvailableQuestIcon", "not picked up yet: the game's own mark for that")
     end
-    eq(list.Header.Text:GetText(), "Next on your journey")
+    eq(list.Header.Text:GetText(), "Next on your odyssey")
     -- laid out as the game's tracker lays out a quest: each line hangs from the one above and is as tall as its text
     eq(list.Rows[1]._point[2], list.Header, "the first line hangs from the heading")
     eq(list.Rows[3]._point[2], list.Rows[2], "each other line from the line above")

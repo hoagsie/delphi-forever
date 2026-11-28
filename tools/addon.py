@@ -5,6 +5,9 @@
 
 Nothing is installed unless every check passes. The checks:
   1. tools/export_addon.py            writes addon/Delphi/Data.lua from the catalogue
+     tools/check_data.py              contracts on the catalogue and Data.lua (pick-up spots from start items)
+     tools/locale.py check            every translation in data/locale against the keys the code uses
+     version                          the version /delphi about prints is the .toc's
   2. luac5.1 -p                       every file listed in the .toc compiles under Lua 5.1, the game's Lua
   3. luacheck                         lint: undefined globals, unused variables, shadowing (addon/.luacheckrc)
   4. addon/tests/run.lua              unit tests against a stand-in for the game (addon/tests/stub.lua)
@@ -49,6 +52,16 @@ def step(name, cmd, cwd):
         sys.exit(f'FAILED: {name}')
 
 
+def version():
+    """The version /delphi about prints is the .toc's."""
+    import re
+    toc = re.search(r'^## Version:\s*(\S+)', (SRC / 'Delphi.toc').read_text(encoding='utf-8'), re.M).group(1)
+    core = re.search(r'^D\.VERSION = "([^"]+)"', (SRC / 'Core.lua').read_text(encoding='utf-8'), re.M)
+    print(f'\n== version\n   .toc {toc}, Core.lua {core and core.group(1)}')
+    if not core or core.group(1) != toc:
+        sys.exit('FAILED: version (set D.VERSION in Core.lua to the .toc version)')
+
+
 def check():
     for tool in (LUA, LUAC, LUACHECK):
         if not tool.exists():
@@ -58,6 +71,9 @@ def check():
     if missing:
         sys.exit(f'the .toc lists files that do not exist: {missing}')
     step('export data', [sys.executable, '-I', BASE / 'tools' / 'export_addon.py'], BASE)
+    step('data contracts', [sys.executable, '-I', BASE / 'tools' / 'check_data.py'], BASE / 'tools')
+    step('translations against the keys', [sys.executable, '-I', BASE / 'tools' / 'locale.py', 'check'], BASE)
+    version()
     step('compile under Lua 5.1', [LUAC, '-p'] + [SRC / f for f in files], ADDON)
     step('lint', [LUACHECK, '.', '--no-color'], ADDON)
     step('unit tests', [LUA, 'tests/run.lua'], ADDON)

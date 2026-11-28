@@ -127,6 +127,11 @@ function Widget:SetVertexColor(r, g, b, a) rawset(self, "_vertex", { r, g, b, a 
 function Widget:SetTexCoord(...) rawset(self, "_coords", { ... }) end
 function Widget:SetStartPoint(...) rawset(self, "_start", { ... }) end
 function Widget:SetEndPoint(...) rawset(self, "_end", { ... }) end
+function Widget:SetVertexOffset(i, x, y)
+    local v = rawget(self, "_vertices") or {}
+    v[i] = { x, y }
+    rawset(self, "_vertices", v)
+end
 function Widget:RegisterEvent(event)
     Stub.registered[event] = Stub.registered[event] or {}
     Stub.registered[event][self] = true

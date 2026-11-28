@@ -102,6 +102,21 @@
  "%s: %s. Where is not on record yet.": [
   "Core.lua"
  ],
+ "%s: it starts from an item dropped by %s %s.": [
+  "Core.lua"
+ ],
+ "%s: it starts from an item found %s.": [
+  "Core.lua"
+ ],
+ "%s: it starts from an item found inside a dungeon. The way in is %s.": [
+  "Core.lua"
+ ],
+ "%s: it starts from an item that creatures drop %s. It might take some searching.": [
+  "Core.lua"
+ ],
+ "%s: it starts from an item you get for handing in %s, %s.": [
+  "Core.lua"
+ ],
  "%s: keep on the lookout for %s %s.": [
   "Core.lua"
  ],
@@ -141,7 +156,7 @@
  "A trainer will teach you now": [
   "Professions.lua"
  ],
- "ALL ON YOUR JOURNEY": [
+ "ALL ON YOUR ODYSSEY": [
   "UI.lua"
  ],
  "Adds every story with that mood, whatever it is about.": [
@@ -223,7 +238,7 @@
  "Click to mark where this quest starts.": [
   "QuestList.lua"
  ],
- "Click to open your journey.": [
+ "Click to open your odyssey.": [
   "UI.lua"
  ],
  "Cooking & brewing": [
@@ -284,7 +299,7 @@
  "Demons & warlocks": [
   "the data"
  ],
- "DialogueUI's quest list is not built the way Delphi knows (%s). Nothing of it is touched; your journey's quests are named beside its window instead.": [
+ "DialogueUI's quest list is not built the way Delphi knows (%s). Nothing of it is touched; your odyssey's quests are named beside its window instead.": [
   "UI.lua"
  ],
  "Drag to change the width.": [
@@ -345,6 +360,9 @@
  "Follow joined stories": [
   "UI.lua"
  ],
+ "Found %s. Mark cleared.": [
+  "UI.lua"
+ ],
  "From a quest": [
   "Professions.lua"
  ],
@@ -383,6 +401,9 @@
  ],
  "In its options you can have joined stories come along, replay your picks from the beginning, and be told when a profession is ready for its next tier.": [
   "UI.lua"
+ ],
+ "It might take some searching.": [
+  "Core.lua"
  ],
  "It never accepts or hands in quests for you.": [
   "UI.lua"
@@ -457,7 +478,7 @@
  "Necromancy": [
   "the data"
  ],
- "Next on your journey": [
+ "Next on your odyssey": [
   "UI.lua",
   "QuestList.lua"
  ],
@@ -488,7 +509,7 @@
  "Nothing to pick up at this level. Open a topic on the left and add a pick.": [
   "UI.lua"
  ],
- "ON YOUR JOURNEY": [
+ "ON YOUR ODYSSEY": [
   "UI.lua"
  ],
  "Odyssey": [
@@ -513,7 +534,7 @@
  "Overfull levels: %s": [
   "UI.lua"
  ],
- "Pick the kind of journey you want. Delphi shows whether it reaches 60 and where to go next.": [
+ "Pick the kind of odyssey you want. Delphi shows whether it reaches 60 and where to go next.": [
   "UI.lua"
  ],
  "Pick what you want on the left: a mood, or what the stories are about. Each pick says how many quests it would add.": [
@@ -700,7 +721,10 @@
  "The game has not handed over its world map yet.": [
   "Map.lua"
  ],
- "The next quests on your journey, in a short list under the game's quest tracker. Click one to mark where it starts.": [
+ "The item comes inside another one that is found there.": [
+  "Core.lua"
+ ],
+ "The next quests on your odyssey, in a short list under the game's quest tracker. Click one to mark where it starts.": [
   "UI.lua"
  ],
  "The undead": [
@@ -796,6 +820,18 @@
  "Yes, turn it on": [
   "UI.lua"
  ],
+ "You are in the area for %s. It might take some searching to find. Mark cleared.": [
+  "UI.lua"
+ ],
+ "You are in the right zone for %s. It might take some searching to find.": [
+  "UI.lua"
+ ],
+ "You have reached the spot for %s. Mark cleared.": [
+  "UI.lua"
+ ],
+ "You have reached the way in for %s. Mark cleared.": [
+  "UI.lua"
+ ],
  "You know": [
   "Professions.lua"
  ],
@@ -814,6 +850,9 @@
  "a book": [
   "Professions.lua"
  ],
+ "a creature": [
+  "Core.lua"
+ ],
  "a quest": [
   "Professions.lua"
  ],
@@ -826,6 +865,9 @@
  "a zone not on record": [
   "Core.lua",
   "Professions.lua"
+ ],
+ "all over %s": [
+  "Core.lua"
  ],
  "and %d more": [
   "UI.lua"
@@ -887,7 +929,7 @@
  "every pick is unticked. Saved Odysseys are untouched.": [
   "Core.lua"
  ],
- "give it a name: /delphi odyssey save My Journey": [
+ "give it a name: /delphi odyssey save My Odyssey": [
   "Core.lua"
  ],
  "in %s": [
@@ -924,7 +966,7 @@
  "no Odyssey is saved as \"%s\".": [
   "Core.lua"
  ],
- "no Odyssey is saved yet. /delphi odyssey save My Journey keeps your picks under a name.": [
+ "no Odyssey is saved yet. /delphi odyssey save My Odyssey keeps your picks under a name.": [
   "Core.lua"
  ],
  "no professions found. (Open your skills window once if a heading there is folded shut.)": [
@@ -1014,7 +1056,7 @@
  "this zone": [
   "Map.lua"
  ],
- "to save your picks under a name: /delphi odyssey save My Journey": [
+ "to save your picks under a name: /delphi odyssey save My Odyssey": [
   "UI.lua"
  ],
  "train with %s in %s": [

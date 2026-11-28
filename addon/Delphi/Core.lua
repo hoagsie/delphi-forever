@@ -5,6 +5,7 @@
 -- Delphi guides and tracks. It never accepts, hands in or abandons a quest.
 local ADDON, D = ...
 local L = D.L
+D.VERSION = "0.1.5"                                               -- the .toc's; tools/addon.py check holds them together
 
 -- Forever hides some values from addons in restricted situations ("secret values"). A secret value must not be
 -- compared, stored or shown, so it is treated as missing.
@@ -72,14 +73,21 @@ function D.IsDone(questID)
 end
 
 -- Every quest the game says this character has completed, as a set. One call, not one per quest.
+-- This session's hand-ins. The game's list of completed quests can lag behind the hand-in, and a quest neither in the
+-- log nor on that list would come straight back onto the road.
+local handedIn = {}
+
 function D.CompletedSet()
     local set = {}
     local list = C_QuestLog and call(C_QuestLog.GetAllCompletedQuestIDs)
     if type(list) == "table" then
         for _, id in ipairs(list) do set[id] = true end
     end
+    for id in pairs(handedIn) do set[id] = true end
     return set
 end
+
+function D.ForgetHandIns() handedIn = {} end                     -- tests
 
 function D.InLog(questID)
     return C_QuestLog and call(C_QuestLog.IsOnQuest, questID) == true
@@ -194,12 +202,33 @@ function D.LookoutLine(item)
         if item.map and item.map ~= 0 then return L["%s: the exact spot is not on record. It starts somewhere in %s."]:format(title, zone or L["that zone"]) end
         return L["%s: no place on record for this quest yet."]:format(title)
     end
-    local who = (q and q.gv and D.NpcName(q.gv)) or L["the quest giver"]
     local area = D.AreaName(item.pos[1], item.pos[2], item.pos[3])
     local where = (area and area ~= zone) and (L["at %s in %s"]:format(area, zone or L["that zone"])) or L["in %s"]:format(zone or L["that zone"])
-    local line = L["%s: keep on the lookout for %s %s."]:format(title, who, where)
-    -- The giver stands inside a dungeon; the spot on record is the way in.
-    if q and q.pi then line = L["%s: %s is inside a dungeon. The way in is %s."]:format(title, who, where) end
+    local line
+    if q and q.dr then
+        -- It starts from an item: the spot is where the item drops (one creature, or creatures around there) or lies.
+        local dropper = q.dr == 1 and q.dn and D.NpcName(q.dn)
+        -- Over most of the zone: the zone is the place, and the spot only where they are thickest.
+        if q.az then where = L["all over %s"]:format(zone or L["that zone"]) end
+        if q.dr == 4 then
+            line = L["%s: it starts from an item you get for handing in %s, %s."]:format(title, D.QuestTitle(q.dq), where)
+        elseif q.pi then
+            line = L["%s: it starts from an item found inside a dungeon. The way in is %s."]:format(title, where)
+        elseif q.dr == 1 then
+            line = L["%s: it starts from an item dropped by %s %s."]:format(title, dropper or L["a creature"], where)
+        elseif q.dr == 2 then
+            line = L["%s: it starts from an item that creatures drop %s. It might take some searching."]:format(title, where)
+        else
+            line = L["%s: it starts from an item found %s."]:format(title, where)
+        end
+        if q.az and q.dr ~= 2 then line = line .. " " .. L["It might take some searching."] end
+        if q.dc then line = line .. " " .. L["The item comes inside another one that is found there."] end
+    else
+        local who = (q and q.gv and D.NpcName(q.gv)) or L["the quest giver"]
+        line = L["%s: keep on the lookout for %s %s."]:format(title, who, where)
+        -- The giver stands inside a dungeon; the spot on record is the way in.
+        if q and q.pi then line = L["%s: %s is inside a dungeon. The way in is %s."]:format(title, who, where) end
+    end
     local east, north = D.Offset(item.pos)
     if east == false then
         line = line .. " " .. L["That is on another continent."]
@@ -455,7 +484,7 @@ local function OdysseyCommand(text)
         if name and D.OdysseySave(name) then
             D.Print(L["saved your picks as the Odyssey \"%s\"."]:format(D.me.odyssey))
         else
-            D.Print(L["give it a name: /delphi odyssey save My Journey"])
+            D.Print(L["give it a name: /delphi odyssey save My Odyssey"])
         end
     elseif verb == "load" then
         local name = D.OdysseyLoad(rest)
@@ -472,7 +501,7 @@ local function OdysseyCommand(text)
     else
         local names, current = D.Odysseys()
         if #names == 0 then
-            D.Print(L["no Odyssey is saved yet. /delphi odyssey save My Journey keeps your picks under a name."])
+            D.Print(L["no Odyssey is saved yet. /delphi odyssey save My Odyssey keeps your picks under a name."])
         else
             local mine = "  " .. (D.OdysseyChanged() and L["(yours now, changed since saved)"] or L["(yours now)"])
             for _, name in ipairs(names) do D.Print(("  %s%s"):format(name, name == current and mine or "")) end
@@ -907,9 +936,18 @@ local function OfferGone()
     if D.UI and D.UI.MarkRows then pcall(D.UI.MarkRows) end      -- DialogueUI's rows are looked over again
 end
 
+local function CheckMarkArrival(questIDs)
+    if D.UI and D.UI.ArrivedAtMark then
+        local kind, npcID = Speaker()
+        if kind == "Creature" then
+            C_Timer.After(0.5, function() pcall(D.UI.ArrivedAtMark, npcID, questIDs) end)
+        end
+    end
+end
+
 function events.GOSSIP_SHOW()
     local offers = C_GossipInfo and call(C_GossipInfo.GetAvailableQuests)
-    if type(offers) ~= "table" then return end
+    if type(offers) ~= "table" then offers = {} end
     local ids = {}
     for _, offer in ipairs(offers) do
         if type(offer) == "table" then
@@ -918,11 +956,14 @@ function events.GOSSIP_SHOW()
         end
     end
     Offered(ids, #offers)
+    CheckMarkArrival(ids)
 end
 
 -- One quest's offer is on screen: either the player chose it from a list, or the giver has only this one and opened
 -- straight onto it. Either way there is nothing left to choose between, so the aside has nothing to say.
 function events.QUEST_DETAIL()
+    local qid = tonumber(plain(call(GetQuestID)))
+    CheckMarkArrival(qid and { qid } or nil)
     RecordOffer(call(GetQuestID))
     OfferGone()
 end
@@ -934,6 +975,10 @@ end
 function events.NAME_PLATE_UNIT_REMOVED(unit)
     if D.UI and D.UI.PlateRemoved then pcall(D.UI.PlateRemoved, plain(unit)) end
 end
+
+-- A trainer or merchant window: the player may have been sent here by a profession mark.
+function events.TRAINER_SHOW() CheckMarkArrival() end
+function events.MERCHANT_SHOW() CheckMarkArrival() end
 
 -- The giver's window has gone, or has moved on to something that is not an offer.
 function events.GOSSIP_CLOSED() OfferGone() end
@@ -948,19 +993,24 @@ function events.QUEST_GREETING()
     local n = tonumber(plain(call(GetNumAvailableQuests))) or 0
     local ids = {}
     for i = 1, math.min(n, 40) do
-        local ok, _, _, _, _, questID = pcall(GetAvailableQuestInfo, i)      -- the quest id is the fifth thing it returns
+        local ok, _, _, _, _, questID = pcall(GetAvailableQuestInfo, i)
         if ok then
             RecordOffer(questID)
             ids[#ids + 1] = tonumber(plain(questID))
         end
     end
     Offered(ids, n)
+    CheckMarkArrival(ids)
 end
 
 function events.QUEST_TURNED_IN(questID, xp, money)
     questID = tonumber(plain(questID))
     if questID then
         RecordQuest(Seen().turnedIn, questID, { xp = plain(xp), money = plain(money) })
+        handedIn[questID] = true
+        if D.roadDone then D.roadDone[questID] = true end
+        local q = D.data and D.data.quests[questID]
+        if D.me and q and q.z and D.data.maps[q.z] then D.me.lastZone = q.z end      -- where the road picks up (D.Anchor)
         if D.road then D.road[questID] = nil end
         if D.roadView and D.roadView.used then
             for i = #D.roadView.used, 1, -1 do
@@ -985,7 +1035,10 @@ function events.QUEST_DATA_LOAD_RESULT(...)
     if D.QuestAnswered and D.QuestAnswered(...) then return end
     D.Refresh()
 end
-function events.ZONE_CHANGED_NEW_AREA() D.Refresh() end
+function events.ZONE_CHANGED_NEW_AREA()
+    if D.UI and D.UI.ZoneEntered then pcall(D.UI.ZoneEntered) end
+    D.Refresh()
+end
 
 local frame = CreateFrame("Frame")
 for name in pairs(events) do frame:RegisterEvent(name) end
@@ -1017,7 +1070,7 @@ SlashCmdList["DELPHI"] = function(msg)
     elseif msg == "welcome" then
         if D.UI and D.UI.ShowWelcome then D.UI.ShowWelcome() end
     elseif msg == "about" then
-        D.Print(L["version %s, data from game build %s"]:format("0.1.2", D.data.gameBuild))
+        D.Print(L["version %s, data from game build %s"]:format(D.VERSION, D.data.gameBuild))
         D.Print(D.data.credit)
     elseif D.UI and D.UI.Toggle then
         D.UI.Toggle()

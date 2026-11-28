@@ -445,14 +445,36 @@ function D.Journey(c)
     return items
 end
 
--- A quest this many levels under the character is overdue: worth leaving the zone at hand for, if it is near enough.
--- Each level under counts as PULL (in the units journeys are measured in: thousands of yards, times 0.8), up to
--- PULL_MOST levels. Six levels under is where the game begins to pay less for a quest.
-local OVERDUE, PULL, PULL_MOST = 3, 0.5, 6
+-- Lower quests first. The road is laid for the most XP per quest handed in, and nothing promises the player keeps to it,
+-- so a quest that is lower than the ones at hand is done before them if it is near enough: otherwise the player may
+-- outgrow it while doing the higher ones. Each level lower is worth LOWER of journey (thousands of yards, times 0.8),
+-- counted up to LOWER_MOST levels and past the first SLACK: a 34 at hand and a 33 next door are close enough, a 36 at
+-- hand and a 33 next door are not. Levels never weigh against a boat to another continent.
+local LOWER, LOWER_MOST, SLACK = 2.5, 3, 1
 
 -- A quest pays in full until the character is more than FULL_PAY levels above it. A level is overfull when at least
 -- OVERFULL of its quests cannot be done in time (see the end of D.Simulate).
 local FULL_PAY, OVERFULL = 5, 15
+
+-- Where the road picks up from: the zone of the last quest this character handed in, else the zone of most of the quests
+-- it has done within the last five levels, else where its race begins.
+function D.Anchor(c)
+    local data = D.data
+    local maps = data.maps
+    local last = D.me and D.me.lastZone
+    if last and maps[last] then return last end
+    local count = {}
+    for id in pairs(D.CompletedSet()) do
+        local q = data.quests[id]
+        if q and q.z and maps[q.z] and c.level and q.l and q.l <= c.level and q.l >= c.level - 5 then count[q.z] = (count[q.z] or 0) + 1 end
+    end
+    local best
+    for map, n in pairs(count) do
+        if not best or n > count[best] or (n == count[best] and map < best) then best = map end
+    end
+    if best then return best end
+    return (c.raceBase and c.side) and data.starts[c.raceBase .. "|" .. c.side] or nil
+end
 
 function D.Simulate(items, c)
     local data = D.data
@@ -507,10 +529,11 @@ function D.Simulate(items, c)
     local counts, pct, dry, isDry, legs = {}, {}, {}, {}, {}
     for l = 1, 60 do counts[l], pct[l] = 0, 0 end
     local level, into, left, guard, turn = start, replay and 0 or (c.xp or 0), #pool, 0, 0
-    -- Start from where the race begins, not from where the player stands: the journey is a plan from the beginning,
-    -- not a route that reshuffles around the current zone.
-    local here = (c.raceBase and c.side) and data.starts[c.raceBase .. "|" .. c.side] or nil
-    local home = here and maps[here] or nil
+    -- The road picks up from D.Anchor, never from where the player happens to stand, so it does not reshuffle as they
+    -- walk about. Before level 10 it keeps to the continent the race begins on.
+    local first = (c.raceBase and c.side) and data.starts[c.raceBase .. "|" .. c.side] or nil
+    local home = first and maps[first] or nil
+    local here = replay and first or D.Anchor(c)
     local pos = here
 
     while (level < 60 or replay) and left > 0 and guard < 4000 do
@@ -531,29 +554,38 @@ function D.Simulate(items, c)
             if not isDry[level] then isDry[level] = true dry[#dry + 1] = level end
             level, into = level + 1, 0
         else
-            -- Where next. Each stop has a pull: how far under the character its lowest quest is. Such a quest is about
-            -- to pay less, or already does, and the later steps of its story wait on it, so it should not be left for
-            -- last. Against the pull stands the journey there.
-            --   * Standing in a zone with something to do, stay, unless another zone holds an overdue quest (OVERDUE or
-            --     more levels under) whose pull, less the journey, beats this zone's own.
-            --   * Otherwise go where the journey is short, the quests are not above the character, and the pull is strong.
-            -- So an overdue quest next door comes before the quests at hand, and one across the sea waits its turn.
-            local low = {}
+            -- Where next. Each stop is judged by its lowest quest against the lowest anywhere (LOWER a level), and by the
+            -- journey there.
+            --   * Standing in a zone with something to do, stay, unless another zone's lower quest is worth the journey.
+            --   * Otherwise go where the journey is short, the quests are low and not above the character, and there are
+            --     several to do.
+            -- So a lower quest next door comes before the quests at hand, and one across the sea waits its turn.
+            -- Levels are only weighed between zones on the continent the player is on: a quest across the sea is reached
+            -- by the journey alone, however low it is.
+            local near = pos and maps[pos] and maps[pos][1]
+            local function sameShore(map) return maps[map] ~= nil and (near == nil or maps[map][1] == near) end
+            local low, lowest = {}, nil
             for map, list in pairs(areas) do
                 local l = list[1].lv
                 for i = 2, #list do if list[i].lv < l then l = list[i].lv end end
                 low[map] = l
+                if sameShore(map) and (not lowest or l < lowest) then lowest = l end
             end
-            -- (A zone whose place is not known has no pull: with nothing to set the journey against, an old quest
-            -- there would always win, and such a zone may be one this character cannot reach at all.)
-            local function pull(map) return maps[map] and math.min(PULL_MOST, math.max(0, level - low[map])) * PULL or 0 end
+            -- How much higher a zone's lowest quest is than `than`, as journey. A zone whose place is not known counts as
+            -- highest: with nothing to set the journey against, an old quest there would always win, and such a zone may
+            -- be one this character cannot reach at all.
+            local function higher(map, than)
+                if not maps[map] or not than then return LOWER_MOST * LOWER end
+                if not sameShore(map) then return 0 end
+                return math.min(LOWER_MOST, math.max(0, low[map] - than - SLACK)) * LOWER
+            end
             local function journey(map) return (not maps[map]) and 2 or (pos == nil and 0 or dist(pos, map) * 0.8) end
             local go, best
             if here ~= nil and areas[here] then
-                go, best = here, -pull(here)
+                go, best = here, 0
                 for map in pairs(areas) do
-                    if map ~= here and maps[map] and level - low[map] >= OVERDUE then      -- only to a zone whose place is known
-                        local score = journey(map) - pull(map)
+                    if map ~= here and sameShore(map) and low[map] < low[here] then   -- only to a zone whose place is known
+                        local score = journey(map) - higher(here, low[map])
                         if score < best or (score == best and go ~= here and map < go) then best, go = score, map end
                     end
                 end
@@ -562,12 +594,26 @@ function D.Simulate(items, c)
                     local sum = 0
                     for _, q in ipairs(list) do sum = sum + q.lv end
                     local mean = sum / #list
-                    local score = journey(map) + math.max(0, mean - level) - pull(map) - math.min(#list, 10) * 0.15
+                    local score = journey(map) + math.max(0, mean - level) + higher(map, lowest) - math.min(#list, 10) * 0.15
                     if not best or score < best or (score == best and map < go) then best, go = score, map end   -- ties: lower map id, never chance
                 end
             end
             local batch = areas[go]
             table.sort(batch, function(a, b) if a.lv ~= b.lv then return a.lv < b.lv end return a.id < b.id end)
+            -- The stop ends where a lower quest in another zone on this continent becomes worth the walk: no quest here
+            -- more than SLACK levels, plus the walk in levels, above it. At least one quest is done, so the road moves.
+            local limit
+            if maps[go] then
+                for map in pairs(areas) do
+                    if map ~= go and maps[map] and maps[map][1] == maps[go][1] then
+                        local walk = dist(go, map) * 0.8 / LOWER
+                        if walk < LOWER_MOST then
+                            local most = low[map] + SLACK + walk
+                            if not limit or most < limit then limit = most end
+                        end
+                    end
+                end
+            end
             local leg = legs[#legs]
             if not leg or leg.map ~= go then
                 leg = { map = go, from = level, n = 0 }
@@ -575,6 +621,7 @@ function D.Simulate(items, c)
             end
             for i = 1, math.min(#batch, cap) do
                 local q = batch[i]
+                if i > 1 and limit and q.lv > limit then break end
                 local over = math.min(15, math.max(0, level - q.lv)) + 1
                 into = into + q.xp * questRule[over] + q.kxp * killRule[over]
                 turn = turn + 1

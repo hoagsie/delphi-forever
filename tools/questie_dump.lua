@@ -191,7 +191,7 @@ layer(objects, C .. "generated/foreverBaseObject.lua", "base")
 layer(objects, C .. "traces/foreverObjectTraces.lua", "traces")
 layer(objects, C .. "foreverObjectFixes.lua", "fixes")
 
--- Items: only recipes (item class 9) are written out, for the profession table.
+-- Items: recipes (item class 9) are written out for the profession table, and items that start a quest for pick-up spots.
 local items = rows("data/Forever/foreverItemDB.lua", { "name", "npcDrops", "objectDrops", "itemDrops", [6] = "questRewards", [10] = "requiredLevel", [12] = "class",
     [13] = "subClass", [14] = "vendors", [16] = "teachesSpell" })
 layer(items, C .. "legacy/classicItemFixes.lua", "classic")
@@ -222,12 +222,18 @@ local function spawns(t)
     if type(t) == "table" then
         for zone, points in pairs(t) do
             if type(zone) == "number" and type(points) == "table" then
-                local ps = {}
+                local ps, x0, y0, x1, y1 = {}, nil, nil, nil, nil
                 for _, p in ipairs(points) do
-                    if type(p) == "table" and type(p[1]) == "number" and type(p[2]) == "number" then ps[#ps + 1] = "[" .. num(p[1]) .. "," .. num(p[2]) .. "]" end
-                    if #ps >= 40 then break end                      -- a quest giver stands in a few places; a wolf in hundreds
+                    if type(p) == "table" and type(p[1]) == "number" and type(p[2]) == "number" then
+                        ps[#ps + 1] = "[" .. num(p[1]) .. "," .. num(p[2]) .. "]"  -- every spawn: where creatures gather is read from all of them
+                        if p[1] >= 0 and p[2] >= 0 then
+                            x0, y0 = math.min(x0 or p[1], p[1]), math.min(y0 or p[2], p[2])
+                            x1, y1 = math.max(x1 or p[1], p[1]), math.max(y1 or p[2], p[2])
+                        end
+                    end
                 end
-                zones[#zones + 1] = ('"%d":{"n":%d,"at":[%s]}'):format(zone, #points, table.concat(ps, ","))
+                local box = x0 and ('[%s,%s,%s,%s]'):format(num(x0), num(y0), num(x1), num(y1)) or "null"
+                zones[#zones + 1] = ('"%d":{"n":%d,"at":[%s],"box":%s}'):format(zone, #points, table.concat(ps, ","), box)
             end
         end
     end
@@ -249,10 +255,11 @@ write("quests.jsonl", quests, function(id, q)
     for _, field in ipairs({ "preQuestSingle", "preQuestGroup" }) do
         if type(q[field]) == "table" then for _, x in pairs(q[field]) do if type(x) == "number" then pre[#pre + 1] = x end end end
     end
-    return ('{"id":%d,"name":%s,"min":%s,"level":%s,"races":%s,"classes":%s,"s_npc":%s,"s_obj":%s,"s_item":%s,"e_npc":%s,"e_obj":%s,"next":%s,"pre":%s,"excl":%s,"zone":%s,"layers":%s,"added":%s}'):format(
+    -- pre: both kinds together. pre_one: one of these must be done (preQuestSingle); pre_all: every one (preQuestGroup).
+    return ('{"id":%d,"name":%s,"min":%s,"level":%s,"races":%s,"classes":%s,"s_npc":%s,"s_obj":%s,"s_item":%s,"e_npc":%s,"e_obj":%s,"next":%s,"pre":%s,"pre_one":%s,"pre_all":%s,"excl":%s,"zone":%s,"layers":%s,"added":%s}'):format(
         id, str(q.name), num(q.requiredLevel), num(q.questLevel), num(q.requiredRaces), num(q.requiredClasses), list(slot(q.startedBy, 1)), list(slot(q.startedBy, 2)),
-        list(slot(q.startedBy, 3)), list(slot(q.finishedBy, 1)), list(slot(q.finishedBy, 2)), num(q.nextQuestInChain), list(pre), list(q.exclusiveTo), num(q.zoneOrSort), str(q.layers or ""),
-        str(q.addedBy))
+        list(slot(q.startedBy, 3)), list(slot(q.finishedBy, 1)), list(slot(q.finishedBy, 2)), num(q.nextQuestInChain), list(pre), list(q.preQuestSingle), list(q.preQuestGroup),
+        list(q.exclusiveTo), num(q.zoneOrSort), str(q.layers or ""), str(q.addedBy))
 end)
 write("npcs.jsonl", npcs, function(id, n)
     return ('{"id":%d,"name":%s,"sub":%s,"zone":%s,"friendly":%s,"faction":%s,"starts":%s,"ends":%s,"spawns":%s,"layers":%s,"added":%s}'):format(id, str(n.name), str(n.subName),
@@ -268,6 +275,39 @@ write("recipe-items.jsonl", recipes, function(id, item)
     return ('{"id":%d,"name":%s,"sub":%s,"level":%s,"vendors":%s,"npc_drops":%s,"object_drops":%s,"item_drops":%s,"quests":%s,"teaches":%s,"layers":%s}'):format(id, str(item.name),
         num(item.subClass), num(item.requiredLevel), list(item.vendors), list(item.npcDrops), list(item.objectDrops), list(item.itemDrops), list(item.questRewards),
         num(item.teachesSpell), str(item.layers or ""))
+end)
+-- Items that start a quest: those QuestieDB's quests name, and those in the list given as the third argument (the ones
+-- Efficient Games saw start a quest). With each, the items it comes inside and the quests that reward it; and each such
+-- container item is written too, so where it drops is known.
+local startItems = {}
+for _, q in pairs(quests) do
+    local si = slot(q.startedBy, 3)
+    if type(si) == "table" then
+        for _, itemId in pairs(si) do
+            if type(itemId) == "number" and items[itemId] then startItems[itemId] = items[itemId] end
+        end
+    end
+end
+if arg[3] then
+    local f = assert(io.open(arg[3], "rb"))
+    for line in f:read("*a"):gmatch("%d+") do
+        local itemId = tonumber(line)
+        if items[itemId] then startItems[itemId] = items[itemId] end
+    end
+    f:close()
+end
+local containers = {}
+for _, item in pairs(startItems) do
+    if type(item.itemDrops) == "table" then
+        for _, c in pairs(item.itemDrops) do
+            if type(c) == "number" and items[c] and not startItems[c] then containers[c] = items[c] end
+        end
+    end
+end
+for id, item in pairs(containers) do startItems[id] = item end
+write("start-items.jsonl", startItems, function(id, item)
+    return ('{"id":%d,"name":%s,"npc_drops":%s,"object_drops":%s,"in_items":%s,"rewarded_by":%s,"container_only":%s}'):format(id, str(item.name),
+        list(item.npcDrops), list(item.objectDrops), list(item.itemDrops), list(item.questRewards), containers[id] and "true" or "false")
 end)
 for _, p in ipairs(problems) do io.stderr:write("PROBLEM " .. p .. "\n") end
 for k, n in pairs(oddKeys) do io.stderr:write("unhandled key " .. k .. " x" .. n .. "\n") end

@@ -10,6 +10,7 @@ are GPLv3. Both credits are written into the file.
 import collections
 import json
 import pathlib
+import re
 import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
@@ -143,15 +144,51 @@ def main():
                 return int(number) if kind == 'npc' and number.isdigit() else None
         return None
 
+    DROP = {'creature': 1, 'creatures': 2, 'found': 3, 'reward': 4}
+
+    def spot_giver(q):
+        return next((g for g in q['facts']['givers'] if g.get('at') and g['at'][1] is not None), None)
+
+    def drop(q):
+        """For a quest that starts from an item, what its pick-up spot is: (1 one creature drops it, 2 creatures around there
+        drop it, 3 it lies there, 4 another quest rewards it and is handed in there; the creature's id for 1).
+        (None, None) for a quest someone gives."""
+        for g in q['facts']['givers']:
+            at = g.get('at')
+            if at and at[1] is not None:
+                if not g.get('drop'):
+                    return None, None
+                kind, _, number = str(g['key']).partition(':')[2].partition(':')
+                return DROP[g['drop']], int(number) if kind == 'npc' and number.isdigit() else None
+        return None, None
+
+    def area(q):
+        """Where a start item drops, when it is wider than a spot: an envelope [x1, y1, x2, y2, ...] around each group of
+        its sources, on the pick-up spot's map."""
+        g = next((g for g in q['facts']['givers'] if g.get('at') and g['at'][1] is not None), None)
+        return [[round(v, 3) for v in poly] for poly in g['area']] if g and g.get('area') else None
+
+    # Craftsman's Writs are crafting orders for reputation at level 60, from a writ nothing on record says how to get: not
+    # part of a road to 60. They stay in the catalogue; they are only left off the road.
+    WRIT = re.compile(r"^Craftsman's Writ\b")
     out_quests, counts = {}, collections.Counter()
     for i, q in sorted(quests.items()):
         f, r, req = q['facts'], q['reading'], q['required']
         if JUNK.search(q['title'] or ''):
             continue
+        if WRIT.match(q['title'] or ''):
+            counts['left off: Craftsman\'s Writ'] += 1
+            continue
         row = {'l': f['level'] or f['min_level'] or 0, 'm': f['min_level'] or None, 's': side(q), 'r': f['races'], 'x': f['xp'] or None,
                'k': (f['kill_estimate'] or {}).get('xp') or None, 'z': f['map_id'], 'p': pickup(q), 'gv': giver(q), 'v': group(q),
                'cl': f.get('classes') or None,                         # the classes that may take it, where it is limited
                'pi': 1 if inside(q) else None,                         # p is a dungeon's way in; the giver is inside
+               'dr': drop(q)[0], 'dn': drop(q)[1],                     # p is where its start item drops or lies; dn drops it
+               'ar': area(q),                                          # and the envelopes of where it drops, on p's map
+               'dq': (spot_giver(q) or {}).get('reward'),             # dr=4: the quest that rewards the start item
+               'dc': 1 if (spot_giver(q) or {}).get('container') else None,   # it comes inside another item, which drops at p
+               'az': 1 if (q['facts'].get('drop_area') or {}).get('wide') and area(q) else None,   # that area is most of the zone
+               'po': f.get('pre_one'), 'pa': f.get('pre_all'),         # done before it is offered: one of po, all of pa
                'ex': f.get('exclusive_to') or None}                    # taking any of these closes this one (trimmed below)
         kinds = {k: v for k, v in req.items() if k != 'access'}
         if i in quest_recipes and 'profession' not in req:

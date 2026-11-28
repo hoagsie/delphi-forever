@@ -118,18 +118,128 @@ UI.Clearable = Clearable
 -- The pin on the game's own world map. Point at it for the quest's name; right-click clears it.
 -- Delphi does not open the world map; the pin is simply there the next time the player does.
 ---------------------------------------------------------------------------------------------------------------
+-- Where a quest's start item drops over an area, that area on the zone's own map, the way the game marks a quest's area:
+-- each group of spawns enveloped on its own (the data's `ar`: one outline per group, [x1, y1, x2, y2, ...] on the map),
+-- filled with the game's own fill (half seen) and edged with its own edge (three quarters seen). Each outline is convex,
+-- so it is filled as a fan of triangles from its middle: a texture whose four corners are moved onto a triangle's
+-- three points. The pin stands at one spawn within. A wider map (the continent) shows the pin alone.
+local area
+local AREA_FILL, AREA_EDGE = "Interface\\WorldMap\\UI-QuestBlob-Inside", "Interface\\WorldMap\\UI-QuestBlob-Outside"
+local AREA_EDGE_W = 6                                            -- the edge's width, in pixels of the map
+local UPPER_LEFT, LOWER_LEFT, UPPER_RIGHT, LOWER_RIGHT = 1, 2, 3, 4   -- the game's numbers for a texture's corners
+
+local function EnsureArea(canvas)
+    if area then return area end
+    area = CreateFrame("Frame", nil, canvas)
+    area:SetAllPoints(canvas)
+    area.fills, area.edges = {}, {}
+    area:EnableMouse(false)
+    area:Hide()
+    return area
+end
+
+-- One triangle (canvas points a, b, c, measured right and down from its top-left corner) as a texture stretched from
+-- a 1-by-1 square there; t0..t2 are where each point falls in the fill picture.
+local function Triangle(i, a, b, c, ta, tb, tc)
+    local t = area.fills[i]
+    if not t then
+        t = area:CreateTexture(nil, "ARTWORK", nil, 1)
+        t:SetTexture(AREA_FILL)
+        t:SetAlpha(0.5)
+        t:SetPoint("TOPLEFT", area, "TOPLEFT", 0, 0)
+        t:SetSize(1, 1)
+        area.fills[i] = t
+    end
+    t:SetVertexOffset(UPPER_LEFT, a[1], -a[2])
+    t:SetVertexOffset(LOWER_LEFT, b[1], 1 - b[2])
+    t:SetVertexOffset(UPPER_RIGHT, c[1] - 1, -c[2])
+    t:SetVertexOffset(LOWER_RIGHT, c[1] - 1, 1 - c[2])
+    t:SetTexCoord(ta[1], ta[2], tb[1], tb[2], tc[1], tc[2], tc[1], tc[2])
+    t:Show()
+end
+
+local function Edge(i, a, b)
+    local l = area.edges[i]
+    if not l then
+        l = area:CreateLine(nil, "ARTWORK", nil, 2)
+        l:SetTexture(AREA_EDGE)
+        l:SetAlpha(0.75)
+        l:SetThickness(AREA_EDGE_W)
+        area.edges[i] = l
+    end
+    l:SetStartPoint("TOPLEFT", area, a[1], -a[2])
+    l:SetEndPoint("TOPLEFT", area, b[1], -b[2])
+    l:Show()
+end
+
+local function PlaceArea(mapID, canvas)
+    local q = markedItem and D.data.quests[markedItem.id]
+    local outlines = q and q.ar
+    if not outlines or mapID ~= pin.data.map then
+        if area then area:Hide() end
+        return
+    end
+    EnsureArea(canvas)
+    local w, h = canvas:GetWidth(), canvas:GetHeight()
+    local fills, edges = 0, 0
+    for _, poly in ipairs(outlines) do
+        local n = #poly / 2
+        local x0, y0, x1, y1, cx, cy = 1, 1, 0, 0, 0, 0
+        for k = 1, n do
+            local x, y = poly[2 * k - 1], poly[2 * k]
+            x0, y0, x1, y1 = math.min(x0, x), math.min(y0, y), math.max(x1, x), math.max(y1, y)
+            cx, cy = cx + x / n, cy + y / n
+        end
+        local function canvasAt(x, y) return { x * w, y * h } end
+        local function picture(x, y) return { (x - x0) / math.max(x1 - x0, 1e-6), (y - y0) / math.max(y1 - y0, 1e-6) } end
+        local middle, middleT = canvasAt(cx, cy), picture(cx, cy)
+        for k = 1, n do
+            local j = k % n + 1
+            local ax, ay, bx, by = poly[2 * k - 1], poly[2 * k], poly[2 * j - 1], poly[2 * j]
+            fills = fills + 1
+            Triangle(fills, middle, canvasAt(ax, ay), canvasAt(bx, by), middleT, picture(ax, ay), picture(bx, by))
+            edges = edges + 1
+            Edge(edges, canvasAt(ax, ay), canvasAt(bx, by))
+        end
+    end
+    for i = fills + 1, #area.fills do area.fills[i]:Hide() end
+    for i = edges + 1, #area.edges do area.edges[i]:Hide() end
+    area:SetFrameLevel(math.max(1, (pin:GetFrameLevel() or 2) - 1))
+    area:Show()
+end
+UI.MarkedArea = function() return area end                    -- tests
+
+-- Is (x, y) on the map inside one of a quest's outlines?
+local function InOutlines(outlines, x, y)
+    for _, poly in ipairs(outlines) do
+        local n, hit = #poly / 2, false
+        for k = 1, n do
+            local j = k % n + 1
+            local x1, y1, x2, y2 = poly[2 * k - 1], poly[2 * k], poly[2 * j - 1], poly[2 * j]
+            if (y1 > y) ~= (y2 > y) and x < x1 + (y - y1) * (x2 - x1) / (y2 - y1) then hit = not hit end
+        end
+        if hit then return true end
+    end
+    return false
+end
+UI.InOutlines = InOutlines
+
 local function PlacePin()
     if not pin then return end
-    if not pin.data or not WorldMapFrame or not WorldMapFrame:IsShown() then pin:Hide() return end
+    local function gone()
+        pin:Hide()
+        if area then area:Hide() end
+    end
+    if not pin.data or not WorldMapFrame or not WorldMapFrame:IsShown() then gone() return end
     local ok, mapID = pcall(WorldMapFrame.GetMapID, WorldMapFrame)
-    if not ok or type(mapID) ~= "number" then pin:Hide() return end
+    if not ok or type(mapID) ~= "number" then gone() return end
     local x, y = pin.data.x, pin.data.y
     if mapID ~= pin.data.map then
         -- A wider map (the continent, the world): the game says where the quest's zone sits on it, and the spot goes with it.
         local minX, maxX, minY, maxY = D.call(C_Map.GetMapRectOnMap, pin.data.map, mapID)
-        if type(minX) ~= "number" or type(maxX) ~= "number" or type(minY) ~= "number" or type(maxY) ~= "number" then pin:Hide() return end
+        if type(minX) ~= "number" or type(maxX) ~= "number" or type(minY) ~= "number" or type(maxY) ~= "number" then gone() return end
         x, y = minX + x * (maxX - minX), minY + y * (maxY - minY)
-        if x < 0 or x > 1 or y < 0 or y > 1 then pin:Hide() return end
+        if x < 0 or x > 1 or y < 0 or y > 1 then gone() return end
     end
     local canvas = WorldMapFrame:GetCanvas()
     pin:ClearAllPoints()
@@ -146,6 +256,7 @@ local function PlacePin()
     end
     pin:SetFrameLevel(math.min(9000, level or 5000))
     pin:Show()
+    PlaceArea(mapID, canvas)
 end
 
 local function EnsurePin()
@@ -168,13 +279,55 @@ end
 ---------------------------------------------------------------------------------------------------------------
 local mini
 
+-- A mark that points at someone to talk to is done when they are talked to (UI.ArrivedAtMark). Any other mark with a
+-- spot is done when the player comes this near it, in yards: an exact spot, or the area a start item drops in. The
+-- player must have been farther than that since it was marked, so marking the spot one stands on does not clear it.
+local REACH_SPOT, REACH_AREA = 20, 60
+local function Reach(item)
+    local q = D.data and D.data.quests[item.id]
+    if item.npc or (q and q.gv and not q.pi) then return nil end
+    return (q and q.dr == 2 and not q.pi) and REACH_AREA or REACH_SPOT
+end
+
+local function Reached(item)
+    local q = D.data and D.data.quests[item.id]
+    local title = item.title or D.QuestTitle(item.id)
+    if q and q.pi then
+        D.Print(L["You have reached the way in for %s. Mark cleared."]:format(title))
+    elseif q and (q.dr == 2 or q.ar) then
+        D.Print(L["You are in the area for %s. It might take some searching to find. Mark cleared."]:format(title))
+    else
+        D.Print(L["You have reached the spot for %s. Mark cleared."]:format(title))
+    end
+    UI.ClearMark()
+    UI.Update()
+end
+
 local function PlaceMini()
     if not mini then return end
     local spot = markedItem and markedItem.pos
     local east, north = nil, nil
     if spot then east, north = D.Offset(spot) end
-    local reach = C_Minimap and D.call(C_Minimap.GetViewRadius)
-    if not east or type(reach) ~= "number" or reach <= 0 or math.sqrt(east * east + north * north) > reach * 0.92 then
+    local reach = east and Reach(markedItem)
+    if reach then
+        -- An area a start item drops in is reached by stepping into it; anything else, by coming near the spot.
+        local row = D.data.quests[markedItem.id]
+        local outlines, there = row and not row.pi and row.ar
+        if outlines then
+            local map, x, y = D.PlayerMap()
+            there = map == spot[1] and x ~= nil and y ~= nil and InOutlines(outlines, x, y)
+        else
+            there = math.sqrt(east * east + north * north) <= reach
+        end
+        if not there then
+            markedItem.away = true
+        elseif markedItem.away then
+            Reached(markedItem)
+            return
+        end
+    end
+    local radius = C_Minimap and D.call(C_Minimap.GetViewRadius)
+    if not east or type(radius) ~= "number" or radius <= 0 or math.sqrt(east * east + north * north) > radius * 0.92 then
         mini:Hide()
         return
     end
@@ -187,7 +340,7 @@ local function PlaceMini()
     end
     local half = Minimap:GetWidth() / 2
     mini:ClearAllPoints()
-    mini:SetPoint("CENTER", Minimap, "CENTER", x / reach * half, y / reach * half)
+    mini:SetPoint("CENTER", Minimap, "CENTER", x / radius * half, y / radius * half)
     mini:Show()
 end
 
@@ -220,6 +373,7 @@ end
 function UI.ClearMark()
     marked, markedItem = nil, nil
     if pin then pin.data = nil pin:Hide() end
+    if area then area:Hide() end
     if mini then mini:Hide() mini.clock:Hide() end
 end
 
@@ -237,6 +391,7 @@ function UI.Mark(q)
     elseif pin then
         pin.data = nil                                        -- never leave the last quest's pin standing in for this one
         pin:Hide()
+        if area then area:Hide() end
     end
     if q.pos and EnsureMini() then
         mini.clock:Show()
@@ -248,8 +403,10 @@ function UI.Mark(q)
     -- One friendly line in chat: who to look for, where, how far. The giver's name is asked of the game first, and the
     -- line is said a moment later so the name has time to arrive. A mark that is not a quest (a trainer, a seller)
     -- brings its own line.
-    local npc = q.npc or (D.data.quests[q.id] and D.data.quests[q.id].gv)
+    local row = D.data.quests[q.id]
+    local npc = q.npc or (row and (row.gv or row.dn))
     if npc then D.NpcName(npc) end
+    if row and row.dq then D.QuestTitle(row.dq) end              -- the quest whose reward starts this one, named in the line
     local id = q.id
     C_Timer.After(0.6, function()
         if marked ~= id then return end
@@ -261,6 +418,44 @@ end
 -- Called when the game says a quest was accepted: its pick-up spot has done its job.
 function UI.PickedUp(questID)
     if marked == questID then UI.ClearMark() end
+end
+
+-- Called when the player talks to an NPC: if it offers the marked quest, or is the trainer or seller a mark points at,
+-- the pin has done its job. Being the quest's giver is not enough: the giver may not be offering it yet.
+function UI.ArrivedAtMark(npcID, questIDs)
+    if not markedItem then return end
+    local hit = false
+    if questIDs then
+        for _, qid in ipairs(questIDs) do
+            if qid == marked then hit = true break end
+        end
+    end
+    if not hit and npcID and markedItem.npc and markedItem.npc == npcID then hit = true end
+    if not hit then return end
+    local title = markedItem.title or D.QuestTitle(markedItem.id)
+    if markedItem.pos then
+        D.Print(L["Found %s. Mark cleared."]:format(title))
+    elseif markedItem.map and markedItem.map ~= 0 then
+        D.Print(L["You are in the right zone for %s. It might take some searching to find."]:format(title))
+    end
+    UI.ClearMark()
+    UI.Update()
+end
+
+-- Called when the player enters a zone: a mark that knows only the zone has done its job once the player is in it.
+function UI.ZoneEntered()
+    local item = markedItem
+    if not item or item.pos or not item.map or item.map == 0 then return end
+    local map = D.PlayerMap()
+    for _ = 1, 8 do                                                -- a cave or a town has a map of its own within the zone's
+        if not map or map == item.map then break end
+        local info = C_Map and D.call(C_Map.GetMapInfo, map)
+        map = type(info) == "table" and D.plain(info.parentMapID) or nil
+    end
+    if map ~= item.map then return end
+    D.Print(L["You are in the right zone for %s. It might take some searching to find."]:format(item.title or D.QuestTitle(item.id)))
+    UI.ClearMark()
+    UI.Update()
 end
 
 ---------------------------------------------------------------------------------------------------------------
@@ -524,7 +719,7 @@ local function BuildMain()
     main.maphint:SetText(L["numbered: your next stops   larger: more quests   point at a circle for what is there"])
 
     local nextY = 200 + MAP_H + 26
-    Head(main, L["Next on your journey"], RIGHT_X, -nextY)
+    Head(main, L["Next on your odyssey"], RIGHT_X, -nextY)
     main.stop = Text(main, "GameFontDisableSmall", "TOPRIGHT", -16, -nextY, "RIGHT")
     for i = 1, NEXT_SHOWN do
         local row = CreateFrame("Button", nil, main)
@@ -808,7 +1003,7 @@ local function BuildAside()
     aside:EnableMouse(false)
     aside.head = aside:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
     aside.head:SetPoint("TOPLEFT", aside, "TOPLEFT", 10, -8)
-    aside.head:SetText(L["ON YOUR JOURNEY"])
+    aside.head:SetText(L["ON YOUR ODYSSEY"])
     aside.head:SetTextColor(BRASS[1], BRASS[2], BRASS[3])
     aside.rows = {}
     for i = 1, ASIDE_ROWS + 1 do
@@ -835,7 +1030,7 @@ local function ShowAside(mine, count)
     -- If every quest on a list of several is on the journey there is nothing to tell apart: one line says so.
     local all = count >= 2 and #mine == count
     aside.all = all
-    aside.head:SetText(all and L["ALL ON YOUR JOURNEY"] or L["ON YOUR JOURNEY"])
+    aside.head:SetText(all and L["ALL ON YOUR ODYSSEY"] or L["ON YOUR ODYSSEY"])
     local width = aside.head:GetStringWidth() or 0
     for i, row in ipairs(aside.rows) do
         local id = (not all) and mine[i] or nil
@@ -967,7 +1162,7 @@ local function Remember(state, why, changed)
     D.db.interop.dialogueUI = { state = state, why = why, at = time() }
     if changed and not dui.told then
         dui.told = true
-        D.Print(L["DialogueUI's quest list is not built the way Delphi knows (%s). Nothing of it is touched; your journey's quests are named beside its window instead."]:format(
+        D.Print(L["DialogueUI's quest list is not built the way Delphi knows (%s). Nothing of it is touched; your odyssey's quests are named beside its window instead."]:format(
             tostring(why)))
     end
 end
@@ -1092,7 +1287,7 @@ end
 -- version placed there sat on top of it. It shows only where the game shows a nameplate for the NPC, takes no
 -- mouse input, and asks the server for nothing: it reads the id of a creature already on screen.
 ---------------------------------------------------------------------------------------------------------------
-local BADGE_SIZE = 26                                           -- 34 "almost eclipses the name itself" from a distance (user); a quarter smaller
+local BADGE_SIZE = 26                                           -- at 34 it nearly hid the name from a distance; a quarter smaller
 local plates = {}                                                 -- nameplate unit -> the creature's id
 local badges = {}                                                 -- nameplate unit -> our mark
 local givers
@@ -1116,32 +1311,46 @@ end
 function D.Road()
     if not D.road or D.roadStale then
         local c = D.Character()
-        local set, laid = {}, nil
+        local set, laid, steps = {}, nil, {}
         if c.sideCode then
             local ok, road = pcall(function() return D.Simulate(D.Journey(c), c) end)
             if ok then
                 laid = road
-                for _, q in ipairs(road.used) do set[q.id] = true end
+                for _, q in ipairs(road.used) do set[q.id], steps[q.id] = true, q end
             end
         end
-        D.road, D.roadStale, D.roadView = set, false, laid
+        D.road, D.roadStale, D.roadView, D.roadSteps, D.roadDone = set, false, laid, steps, D.CompletedSet()
     end
     return D.road
 end
 
--- Does this creature have a quest on the journey that the player can pick up now?
+-- Has the game any reason to hold this quest back? Where QuestieDB says what must be done first (one of `po`, all of
+-- `pa`), that decides it. Otherwise a later step of a run waits while the step before it is still on the road.
+local function Unlocked(id, q, road)
+    if q.po or q.pa then
+        local done = D.roadDone or {}
+        for _, p in ipairs(q.pa or {}) do if not done[p] then return false end end
+        if q.po then
+            for _, p in ipairs(q.po) do if done[p] then return true end end
+            return false
+        end
+        return true
+    end
+    local step = D.roadSteps and D.roadSteps[id]
+    return not (step and step.prev and road[step.prev.id])
+end
+
+-- Does this creature have a quest on the odyssey that the player can pick up now?
 local function WantsBadge(npc, log, level)
     local quests = npc and Givers()[npc]
     if not quests then return false end
     local road = D.Road()
     local all = D.data and D.data.quests
     for _, id in ipairs(quests) do
-        if road[id] and not log[id] then
-            local q = all and all[id]
-            if q then
-                local min = q.m or math.max(1, q.l - 3)
-                if min <= level and q.l <= level + 2 then return true end
-            end
+        local q = all and all[id]
+        if q and road[id] and not log[id] and Unlocked(id, q, road) then
+            local min = q.m or math.max(1, q.l - 3)
+            if min <= level and q.l <= level + 2 then return true end
         end
     end
     return false
@@ -1312,7 +1521,7 @@ end
 ---------------------------------------------------------------------------------------------------------------
 local function AskOdysseyName()
     if type(StaticPopupDialogs) ~= "table" or type(StaticPopup_Show) ~= "function" then
-        D.Print(L["to save your picks under a name: /delphi odyssey save My Journey"])
+        D.Print(L["to save your picks under a name: /delphi odyssey save My Odyssey"])
         return
     end
     local function box(dialog) return (dialog.GetEditBox and dialog:GetEditBox()) or dialog.editBox end
@@ -1381,7 +1590,7 @@ local function BuildOptions()
     local about = panel:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
     about:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -10)
     about:SetJustifyH("LEFT")
-    about:SetText(L["Pick the kind of journey you want. Delphi shows whether it reaches 60 and where to go next."] .. "\n"
+    about:SetText(L["Pick the kind of odyssey you want. Delphi shows whether it reaches 60 and where to go next."] .. "\n"
         .. L["It never accepts or hands in quests for you."] .. "\n\n" .. L["Type /delphi to open it at any time."])
     local open = CreateFrame("Button", nil, panel, "UIPanelButtonTemplate")
     open:SetSize(140, 24)
@@ -1431,7 +1640,7 @@ local function BuildOptions()
         function() return D.db.professions == true end,
         function(on) D.db.professions = on or nil if on then D.Professions(false) end end)
     panel.list = Option(panel.professions.note, -14, L["Show the quest list"],
-        L["The next quests on your journey, in a short list under the game's quest tracker. Click one to mark where it starts."] .. " "
+        L["The next quests on your odyssey, in a short list under the game's quest tracker. Click one to mark where it starts."] .. " "
         .. L["Right-click its heading for more, or move it in the game's Edit Mode. /delphi list shows and hides it."],
         function() return type(D.db.list) ~= "table" or D.db.list.shown ~= false end,
         function(on) if UI.ShowQuestList then UI.ShowQuestList(on) end end)
@@ -1471,7 +1680,7 @@ local function BuildDrawerEntry()
             if not GameTooltip or not button then return end
             GameTooltip:SetOwner(button, "ANCHOR_LEFT")
             GameTooltip:AddLine("Delphi")
-            GameTooltip:AddLine(L["Click to open your journey."], 1, 1, 1)
+            GameTooltip:AddLine(L["Click to open your odyssey."], 1, 1, 1)
             GameTooltip:Show()
         end,
         funcOnLeave = function() if GameTooltip then GameTooltip:Hide() end end,

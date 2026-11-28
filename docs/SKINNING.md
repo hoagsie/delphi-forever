@@ -16,7 +16,7 @@ it later, so look for it when you are told of it (below), not when your file loa
 | `DelphiQuestList` | Frame. The whole list. Its height follows what it holds. |
 | `.Background` | Texture over the whole frame. Fully transparent as shipped; give it a colour or a texture. |
 | `.Header` | Button. The heading. A right-click on it opens the list's menu. |
-| `.Header.Text` | FontString. The heading's text: the saved Odyssey's name, or "Next on your journey". |
+| `.Header.Text` | FontString. The heading's text: the saved Odyssey's name, or "Next on your odyssey". |
 | `.Header.IconButton` | Button, 18 by 18. Opens Delphi's window. |
 | `.Header.Icon` | Texture. Delphi's icon, inside that button. |
 | `.Header.Background` | Texture. The bar behind the heading: the art the game's tracker puts behind a heading. |

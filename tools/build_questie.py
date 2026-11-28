@@ -33,7 +33,12 @@ def area_to_map():
 
 def dump():
     OUT.mkdir(parents=True, exist_ok=True)
-    done = subprocess.run([str(LUA), 'tools/questie_dump.lua', str(RAW), str(OUT)], cwd=BASE, capture_output=True, text=True, encoding='utf-8', errors='replace')
+    # The items Efficient Games saw start a quest: QuestieDB's quests do not name all of them, but its item list may
+    # still say where they come from.
+    wanted = sorted({r['start_item_id'] for r in load_jsonl(DATA / 'eg' / 'quests.jsonl') if r.get('start_item_id')})
+    (OUT / 'wanted-items.txt').write_text(''.join(f'{i}\n' for i in wanted), encoding='utf-8')
+    done = subprocess.run([str(LUA), 'tools/questie_dump.lua', str(RAW), str(OUT), str(OUT / 'wanted-items.txt')], cwd=BASE,
+                          capture_output=True, text=True, encoding='utf-8', errors='replace')
     if done.returncode:
         sys.exit('the QuestieDB reader failed:\n' + done.stdout[-2000:] + done.stderr[-4000:])
     return [l for l in done.stderr.splitlines() if l.startswith(('PROBLEM', 'unhandled'))]
@@ -56,15 +61,17 @@ def dungeon_doors():
 
 
 def places():
-    """{'npc': {id: [[uiMap, x, y], ...]}, 'object': {...}} from the parsed rows. A thing with many spawns keeps them all (up to 40 a zone).
+    """{'npc': {id: [[uiMap, x, y], ...]}, 'object': {...}} from the parsed rows. A thing with many spawns keeps them all.
 
-    'npc_door' and 'object_door' hold the ones that stand only inside a dungeon: the dungeon's way in, which is outdoors."""
+    'npc_door' and 'object_door' hold the ones that stand only inside a dungeon: the dungeon's way in, which is outdoors.
+    'npc_box' and 'object_box' hold, per map, how many spawns there are and the box around all of them:
+    {id: {uiMap: [n, x0, y0, x1, y1]}}."""
     amap = area_to_map()
     doors = dungeon_doors()
-    out, lost = {'npc': {}, 'object': {}, 'npc_door': {}, 'object_door': {}}, collections.Counter()
+    out, lost = {'npc': {}, 'object': {}, 'npc_door': {}, 'object_door': {}, 'npc_box': {}, 'object_box': {}}, collections.Counter()
     for kind, name in (('npc', 'npcs.jsonl'), ('object', 'objects.jsonl')):
         for row in load_jsonl(OUT / name):
-            spots = []
+            spots, boxes = [], {}
             for zone, s in row['spawns'].items():
                 m = amap.get(int(zone))
                 if not m:
@@ -73,13 +80,63 @@ def places():
                 for x, y in s['at']:
                     if x >= 0 and y >= 0:                         # QuestieDB marks "inside an instance" with -1, -1
                         spots.append([m, round(x / 100, 4), round(y / 100, 4)])
+                if s.get('box'):
+                    x0, y0, x1, y1 = (round(v / 100, 4) for v in s['box'])
+                    b = boxes.get(m)
+                    boxes[m] = [s['n'], x0, y0, x1, y1] if not b else [b[0] + s['n'], min(b[1], x0), min(b[2], y0), max(b[3], x1), max(b[4], y1)]
             if spots:
                 out[kind][row['id']] = spots
+                out[kind + '_box'][row['id']] = boxes
             else:
                 inside = [doors[z] for z in [int(z) for z in row['spawns']] + ([row['zone']] if row.get('zone') else []) if z in doors]
                 if inside:
                     out[kind + '_door'][row['id']] = inside[0]
     return out, lost
+
+
+def map_sizes():
+    """{uiMap: (width, height)} in yards. QuestieDB's map geometry gives a map's edges in world yards. For a map it has no
+    edges for, the size is measured from Efficient Games' positions, which carry both the map and the world coordinates
+    of each spot: the slope of world against map across all of them. Where QuestieDB has a size the measurement agrees
+    to the yard (Arathi, the Barrens, Stranglethorn), so a measured size is taken only when every spot sits within
+    5 yards of the fit and there are at least 20 of them. A map with neither has no size."""
+    sizes = {}
+    geometry = RAW / 'data' / 'Forever' / 'conversion.json'
+    if geometry.exists():
+        for t in json.loads(geometry.read_text(encoding='utf-8'))['geometry']['transforms']:
+            b = t.get('target_bounds')
+            if b and t.get('ui_map_id') not in sizes:
+                sizes[t['ui_map_id']] = (abs(b['left'] - b['right']), abs(b['top'] - b['bottom']))
+    spots = collections.defaultdict(set)
+
+    def walk(o):
+        if isinstance(o, dict):
+            if {'mapX', 'mapY', 'worldX', 'worldY', 'uiMap'} <= o.keys():
+                spots[o['uiMap']].add((o['mapX'], o['mapY'], o['worldX'], o['worldY']))
+            for v in o.values():
+                walk(v)
+        elif isinstance(o, list):
+            for v in o:
+                walk(v)
+    for build in sorted((DATA / 'raw/eg-link/repo/data').glob('*/*')):
+        for name in ('npcs.json', 'objectives.json'):
+            if (build / name).exists():
+                walk(json.loads((build / name).read_text(encoding='utf-8')))
+
+    def slope(xs, ys):
+        mx, my = sum(xs) / len(xs), sum(ys) / len(ys)
+        sxx = sum((x - mx) ** 2 for x in xs)
+        if not sxx:
+            return None
+        b = sum((x - mx) * (y - my) for x, y in zip(xs, ys)) / sxx
+        return abs(b) if max(abs(my + b * (x - mx) - y) for x, y in zip(xs, ys)) <= 5 else None
+    for m, ps in spots.items():
+        if m in sizes or len(ps) < 20:
+            continue
+        w, h = slope([p[0] for p in ps], [p[3] for p in ps]), slope([p[1] for p in ps], [p[2] for p in ps])
+        if w and h:
+            sizes[m] = (w, h)
+    return sizes
 
 
 def observed():

@@ -10,7 +10,7 @@
 
 # Delphi
 
-A "choose your own journey" leveling companion for World of Warcraft: Forever.
+A "choose your own odyssey" leveling companion for World of Warcraft: Forever.
 
 You pick the kinds of stories you want: a mood, the undead, titan lore, a particular order or war. Delphi lays out a road of
 quests that fits those picks, tells you whether it is enough to reach 60, and shows you where to go next.
@@ -25,8 +25,10 @@ Delphi advises. It never accepts, hands in, abandons or tracks a quest for you.
   them is marked, with an offer to keep their givers marked through the game's low level quests setting.
 - **Where it takes you.** A map of the zones on your road, in the order the road takes them.
 - **Finding the start.** Click a quest to mark where it begins: on the world map, on the minimap, and with one line in chat.
+  For a quest that starts from an item, the mark is where the item drops or lies. The mark clears itself when you talk
+  to the giver, reach the spot, or enter the zone of a quest whose spot is not on record.
   Quest givers on your road carry a small mark on their nameplate.
-- **A list by the quest tracker.** The next quests on your journey, in a short list under the game's own quest
+- **A list by the quest tracker.** The next quests on your odyssey, in a short list under the game's own quest
   tracker, so your road stays in view with the window shut. Click a line to mark where that quest starts. It follows
   the tracker as quests come and go and is as wide as it; move it or give it another width in the game's Edit Mode,
   or hide it. The gear in its heading opens Delphi's options.

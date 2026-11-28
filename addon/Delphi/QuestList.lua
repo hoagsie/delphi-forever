@@ -469,7 +469,7 @@ function UI.RefreshQuestList()
     if empty then height = height + HEADER_GAP + tall(list.Empty) end
     list:SetHeight(height)
     local _, odyssey = D.Odysseys()
-    list.Header.Text:SetText(odyssey or L["Next on your journey"])
+    list.Header.Text:SetText(odyssey or L["Next on your odyssey"])
     local folded = s.folded and true or false
     list.Header.MinimizeButton:SetNormalAtlas(FOLD_ART[folded])
     list.Header.MinimizeButton:SetPushedAtlas(FOLD_PRESSED[folded])
