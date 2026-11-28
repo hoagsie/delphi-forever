@@ -1065,7 +1065,7 @@ end)
 ---------------------------------------------------------------------------------------------------------------
 local function tiny(quests)
     D.data = { need = REAL.need, questRule = REAL.questRule, killRule = REAL.killRule, maps = { [1] = { 0, 0, 0 }, [2] = { 0, 1000, 0 }, [3] = { 1, 0, 0 } },
-        starts = {}, quests = {}, chains = {}, moods = {}, topics = {}, keys = {} }
+        starts = { ["Human|Alliance"] = 1 }, quests = {}, chains = {}, moods = {}, topics = {}, keys = {} }
     local items = {}
     for i, q in ipairs(quests) do
         items[i] = { id = q.id or i, lv = q.lv, min = q.min, xp = q.xp or 0, kxp = q.kxp or 0, map = q.map or 1, chain = q.chain, series = q.series, order = q.order or 0,

@@ -507,9 +507,9 @@ function D.Simulate(items, c)
     local counts, pct, dry, isDry, legs = {}, {}, {}, {}, {}
     for l = 1, 60 do counts[l], pct[l] = 0, 0 end
     local level, into, left, guard, turn = start, replay and 0 or (c.xp or 0), #pool, 0, 0
-    -- Start from where the player really is if that is a zone we know; a brand-new character starts where its race does.
-    local here = c.map and maps[c.map] and c.map or nil
-    if not here and start <= 5 and c.raceBase and c.side then here = data.starts[c.raceBase .. "|" .. c.side] end
+    -- Start from where the race begins, not from where the player stands: the journey is a plan from the beginning,
+    -- not a route that reshuffles around the current zone.
+    local here = (c.raceBase and c.side) and data.starts[c.raceBase .. "|" .. c.side] or nil
     local home = here and maps[here] or nil
     local pos = here
 
