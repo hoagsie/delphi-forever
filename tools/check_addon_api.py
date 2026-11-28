@@ -37,6 +37,17 @@ NOT_WIDGET = set('format lower match gsub sub find rep upper len byte'.split())
 OTHER_ADDONS = {
     'DUIQuestFrame': ('DialogueUI', r'name="DUIQuestFrame"'),               # DialogueUI's quest window
     'ContentFrame': ('DialogueUI', r'self\.ContentFrame, "DUIDialogOptionButtonTemplate"'),   # the frame its quest rows are children of
+    # Enhanced Quest Tracker: its own tracker frame, which the quest list hangs under when it stands in for the game's.
+    'EnhancedQuestTrackerFrame': ('EnhancedQuestTracker', r'"EnhancedQuestTrackerFrame"'),
+    # Masque (its wiki: Masque-API, Group-API): found through LibStub, a group of buttons, a button added to it.
+    'LibStub': ('Masque', r'\bLibStub\b'),
+    'Group': ('Masque', r':Group\('),
+    'AddButton': ('Masque', r':AddButton\('),
+    # EllesmereUI (SKINNING_API.md in its repository): register a skin, be handed its tools.
+    'EllesmereUI': ('EllesmereUI', r'\bEllesmereUI\b'),
+    'RegisterSkin': ('EllesmereUI', r'RegisterSkin'),
+    'SquareIcon': ('EllesmereUI', r'SquareIcon'),
+    'Font': ('EllesmereUI', r'\bFont\b'),
 }
 
 
@@ -68,6 +79,7 @@ def main():
     defined_globals = set(re.findall(r'^function (\w+)\s*\(', all_lua, flags=re.M)) | set(re.findall(r'^(\w+)\s*=', all_lua, flags=re.M))
     called_globals = set(re.findall(r'(?<![.:\w])(\w+)\s*\(', all_lua))
     xml_names = set(re.findall(r'\bname="(\w+)"', all_xml))
+    parent_keys = set(re.findall(r'\bparentKey="(\w+)"', all_xml))               # a frame's named parts (ObjectiveTrackerFrame.NineSlice)
     ui_global_refs = set(re.findall(r'(?<![.:\w])([A-Z]\w+)[.:]', all_lua))
     # Text constants (UNKNOWNOBJECT, RETRIEVING_DATA) are defined in a strings file the export leaves out; Blizzard's own
     # code reading them is the evidence.
@@ -103,8 +115,8 @@ def main():
     declared = set(re.findall(r'"(\w+)"', re.search(r'\nread_globals = \{(.*?)\n\}', rc, flags=re.S).group(1)))
     used = set(re.findall(r'(?<![.:\w"])([A-Za-z_]\w*)\b', code))
     for g in sorted(declared):
-        if g.startswith('C_'):
-            continue                                                             # its functions are checked one by one above
+        if g.startswith('C_') or g in OTHER_ADDONS:
+            continue                                # its functions are checked one by one above; another addon's name, further down
         if g not in used:
             check('declared but unused', g, False, None)
             continue
@@ -123,11 +135,16 @@ def main():
 
     for t in sorted(set(re.findall(r'CreateFrame\([^)]*?,\s*"(\w+Template\w*|UIPanelCloseButton)"\)', code))):
         check('frame template', t, t in xml_names, 'defined in Blizzard XML')
-    for font in sorted(set(re.findall(r'"(GameFont\w+)"', code))):
+    for font in sorted(set(re.findall(r'"(GameFont\w+|ObjectiveTracker\w+Font)"', code))):
         check('font', font, font in xml_names, 'defined in Blizzard XML')
     for tex in sorted(set(re.findall(r'"(Interface\\\\[^"]+)"', code))):
         path = ART / (tex.replace('\\\\', '\\') + '.blp')
         check('texture', tex.replace('\\\\', '\\'), path.exists(), 'file in art export')
+
+    # Named pieces of the game's art (atlases). The export holds no list of them; Blizzard's own files naming one is the evidence.
+    blizzard_text = (all_xml + all_lua).lower()
+    for atlas in sorted(set(re.findall(r'"((?:UI|ui)-[Qq]uest[Tt]racker[\w-]+)"', code))):
+        check('atlas', atlas, '"' + atlas.lower() + '"' in blizzard_text, 'named in Blizzard XML or Lua')
 
     # The game's enumerations (Enum.MinimapTrackingFilter.TrivialQuests): the enumeration and the value must both be documented,
     # the value inside that enumeration's own table. They are then out of the way of the method check below.
@@ -141,7 +158,8 @@ def main():
         enum_names.add(enum)
 
     # Called as a method, or read as a field anywhere in a chain (f.StartMoving, WorldMapFrame.GetCanvas, a.b.Method).
-    methods = set(re.findall(r':(\w+)\s*\(', code)) | set(re.findall(r'(?<=[\w\]\)])\.([A-Z]\w+)\b(?!\s*=[^=])', code))
+    # (Fields are looked for with the text inside quotes taken out: "EditMode.Enter" is an announcement's name, not a field.)
+    methods = set(re.findall(r':(\w+)\s*\(', code)) | set(re.findall(r'(?<=[\w\]\)])\.([A-Z]\w+)\b(?!\s*=[^=])', bare))
     methods -= enum_names
     # Names the addon defines itself: its own functions and the fields it assigns.
     ours = set(re.findall(r'function \w+(?:\.\w+)*[.:](\w+)\s*\(', code)) | set(re.findall(r'\.(\w+)\s*=[^=]', code))
@@ -153,7 +171,7 @@ def main():
     # installed files; if the addon is not installed here it cannot be checked, which is said but does not fail the run
     # (the addon's code guards every one of these and falls back when they are missing).
     for name, (other, pattern) in sorted(OTHER_ADDONS.items()):
-        if name not in methods:
+        if name not in methods and name not in used:
             continue
         folder = GAME / 'Interface' / 'AddOns' / other
         if not folder.exists():
@@ -162,7 +180,8 @@ def main():
         found = any(re.search(pattern, f.read_text(encoding='utf-8', errors='replace')) for f in folder.rglob('*') if f.suffix.lower() in ('.lua', '.xml'))
         check("another addon's name", name, found, f"found in {other}'s files")
     for m in sorted(methods - NOT_WIDGET - ours - namespace_functions - declared - set(OTHER_ADDONS)):       # declared game globals are checked above
-        how = 'documented' if '.' + m in documented else 'defined on a Blizzard mixin' if m in defined_methods else 'called as a method by Blizzard Lua' if m in called_methods else None
+        how = ('documented' if '.' + m in documented else 'defined on a Blizzard mixin' if m in defined_methods else 'called as a method by Blizzard Lua' if m in called_methods
+               else 'a named part of a Blizzard frame (parentKey)' if m in parent_keys else None)
         check('widget method', m, bool(how), how)
 
     width = max(len(r[1]) for r in rows)

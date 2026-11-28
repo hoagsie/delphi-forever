@@ -10,6 +10,9 @@ local function test(name, fn)
     if DelphiFrame then DelphiFrame:Hide() end
     if D.ForgetMaps then D.ForgetMaps() end      -- where zones sit on the world map is remembered; each test starts fresh
     if D.ForgetProfessionIds then D.ForgetProfessionIds() end
+    if D.UI and D.UI.ForgetQuestList then D.UI.ForgetQuestList() end
+    if D.ForgetTitles then D.ForgetTitles() end
+    if DelphiQuestListSkins then for i = #DelphiQuestListSkins, 1, -1 do DelphiQuestListSkins[i] = nil end end
     Stub.reset()
     DelphiDB = nil
     Stub.fire("ADDON_LOADED", "Delphi")
@@ -2207,6 +2210,426 @@ test("the list of questions holds no call that changes the game", function()
     end
 end)
 
+
+---------------------------------------------------------------------------------------------------------------
+-- The quest list by the game's quest tracker
+---------------------------------------------------------------------------------------------------------------
+test("the road: an overdue quest next door comes before the quests at hand; one across the sea waits", function()
+    -- Level 33, standing in zone 1 with two quests of that level. Zone 2 is next door, zone 3 across the sea; each
+    -- holds an old step (27) of a story whose next step (33) is still wanted.
+    local function road(old)
+        return simulate(tiny({ { id = 1, lv = 33, map = 1 }, { id = 2, lv = 33, map = 1 },
+            { id = 3, lv = old, map = 2, series = 1, order = 1 }, { id = 4, lv = 33, map = 2, series = 1, order = 2 },
+            { id = 5, lv = old, map = 3, series = 2, order = 1 }, { id = 6, lv = 33, map = 3, series = 2, order = 2 } }), 33)
+    end
+    local view = road(27)
+    eq(view.used[1].id, 3, "the old step next door is first on the road")
+    eq(view.legs[1].map, 2)
+    eq(view.used[2].id, 4, "and its story goes on while you are there")
+    eq(view.legs[2].map, 1, "then the quests that were at hand")
+    eq(view.legs[3].map, 3, "and last the old step across the sea: not worth the crossing while there is more to do here")
+    eq(#view.used, 6, "all six are on the road")
+    -- a step only two levels under is not overdue: the quests at hand come first, as they always did
+    view = road(31)
+    eq(view.legs[1].map, 1, "nothing overdue: stay where you are")
+    eq(view.used[1].lv, 33)
+    eq(view.legs[2].map, 2)
+end)
+
+-- The game's tracker as the list needs it: a frame, its background ending where its last block ends, its heading.
+local function gameTracker()
+    local game = Stub.new("Frame")
+    game._parent, game._w = UIParent, 260
+    rawset(game, "_left", 1000)
+    game.NineSlice, game.Header = Stub.new("Frame"), Stub.new("Frame")
+    game.NineSlice._parent, game.Header._parent = game, game
+    rawset(game.NineSlice, "_left", 970)
+    rawset(game.NineSlice, "_bottom", 500)
+    game.folded = false
+    game.IsCollapsed = function(self) return self.folded end
+    _G.ObjectiveTrackerFrame = game
+    return game
+end
+local function login()
+    Stub.fire("PLAYER_LOGIN")
+    Stub.flush()
+    return DelphiQuestList
+end
+-- A stand-in for the game's context menu: what was put on it.
+local function menus()
+    local shown = {}
+    _G.MenuUtil = { CreateContextMenu = function(owner, build)
+        local root = { items = {} }
+        function root:CreateTitle(text) self.title = text end
+        function root:CreateCheckbox(text, get, set) self.items[#self.items + 1] = { text = text, get = get, set = set } end
+        function root:CreateButton(text, fn) self.items[#self.items + 1] = { text = text, fn = fn } end
+        build(owner, root)
+        shown[#shown + 1] = root
+    end }
+    return shown
+end
+
+test("the quest list shows the next quests of the road, and a click marks one as a click in the window does", function()
+    allPicks()
+    local list = login()
+    truthy(list and list:IsShown(), "it is there by itself, with the window shut")
+    truthy(not (DelphiFrame and DelphiFrame:IsShown()) or DelphiDB.welcomed, "(the window is not what brought it)")
+    if DelphiWelcome then DelphiWelcome:Hide() end
+    if DelphiFrame then DelphiFrame:Hide() end
+    local road = D.roadView.used
+    truthy(#road >= 5, "the road has quests")
+    eq(#list.Rows, 5, "five lines")
+    for i = 1, 5 do
+        local row = list.Rows[i]
+        eq(row.quest.id, road[i].id, "line " .. i .. " is the road's quest " .. i)
+        truthy(row:IsShown() and row.Detail:GetText():find(tostring(road[i].lv), 1, true), "with its level")
+        eq(row.Icon._texture, "Interface\\GossipFrame\\AvailableQuestIcon", "not picked up yet: the game's own mark for that")
+    end
+    eq(list.Header.Text:GetText(), "Next on your journey")
+    -- laid out as the game's tracker lays out a quest: each line hangs from the one above and is as tall as its text
+    eq(list.Rows[1]._point[2], list.Header, "the first line hangs from the heading")
+    eq(list.Rows[3]._point[2], list.Rows[2], "each other line from the line above")
+    eq(list.Rows[1]:GetHeight(), 12 + 3 + 12, "a line is as tall as its two lines of text")
+    eq(list:GetHeight(), 26 + 6 + 27 + 4 * (8 + 27), "and the list as tall as what it holds")
+    -- a larger text size (the tracker's fonts follow the size chosen in Edit Mode) makes lines taller, never crowded
+    rawset(list.Rows[2].Text, "_stringH", 18)
+    rawset(list.Rows[2].Detail, "_stringH", 18)
+    D.UI.RefreshQuestList()
+    eq(list.Rows[2]:GetHeight(), 18 + 3 + 18, "taller text, taller line")
+    eq(list:GetHeight(), 26 + 6 + 27 + 4 * (8 + 27) + 12, "and the lines under it move down with it")
+    rawset(list.Rows[2].Text, "_stringH", nil)
+    rawset(list.Rows[2].Detail, "_stringH", nil)
+
+    -- the same quests the window lists
+    SlashCmdList["DELPHI"]("")
+    Stub.flush()
+    for i = 1, 5 do eq(list.Rows[i].quest.id, D.roadView.used[i].id, "still the road's, with the window open") end
+    DelphiFrame:Hide()
+
+    -- a click marks where the quest starts; the same quest again clears the mark
+    local second = list.Rows[2].quest
+    list.Rows[2]:Click()
+    Stub.flush()
+    eq(D.UI.MarkedQuest() and D.UI.MarkedQuest().id, second.id, "marked")
+    truthy(list.Rows[2].Selected:IsShown() and not list.Rows[1].Selected:IsShown(), "and its line is lit")
+    list.Rows[2].IconButton:Click()
+    eq(D.UI.MarkedQuest(), nil, "the icon is the same click: the mark is cleared")
+    truthy(not list.Rows[2].Selected:IsShown())
+    list.Rows[1]._scripts.OnEnter(list.Rows[1])
+    truthy(table.concat(Stub.tooltip, " / "):find("Click to mark where this quest starts.", 1, true), "pointing at a line says what a click does")
+
+    -- a quest in the log says so
+    Stub.log = { road[1].id }
+    D.Refresh()
+    Stub.flush()
+    local found
+    for _, row in ipairs(list.Rows) do if row:IsShown() and row.quest.id == road[1].id then found = row end end
+    if found then
+        eq(found.Icon._texture, "Interface\\GossipFrame\\IncompleteQuestIcon")
+        truthy(found.Detail:GetText():find("in your log", 1, true))
+    end
+
+    -- a saved Odyssey gives the list its name
+    SlashCmdList["DELPHI"]("odyssey save The Long Way")
+    Stub.flush()
+    eq(list.Header.Text:GetText(), "The Long Way")
+
+    -- folded shut, and open again
+    list.Header.MinimizeButton:Click()
+    truthy(DelphiDB.list.folded and not list.Rows[1]:IsShown(), "folded: only the heading")
+    eq(list:GetHeight(), 26)
+    eq(list.Header.MinimizeButton._atlas, "ui-questtrackerbutton-secondary-expand", "its button is the tracker's own, showing it can be opened")
+    list.Header.MinimizeButton:Click()
+    truthy(not DelphiDB.list.folded and list.Rows[1]:IsShown(), "and open again")
+    eq(list.Header.MinimizeButton._atlas, "ui-questtrackerbutton-secondary-collapse")
+    -- the gear opens Delphi's page in the game's Options
+    Stub.optionsOpened = {}
+    list.Header.SettingsButton:Click()
+    eq(#Stub.optionsOpened, 1, "the gear opens the options")
+    eq(Stub.optionsOpened[1], 4242, "at Delphi's own page")
+    list.Header.SettingsButton._scripts.OnEnter(list.Header.SettingsButton)
+    truthy(table.concat(Stub.tooltip, " / "):find("Delphi's options", 1, true), "and says so when pointed at")
+    list.Header.IconButton:Click()
+    truthy(DelphiFrame:IsShown(), "the heading's icon opens the window")
+    DelphiFrame:Hide()
+    eq(#Stub.changed, 0, "and none of it touched the quest log")
+end)
+
+test("the quest list asks the game for nothing until the player turns to Delphi, and never in a fight", function()
+    allPicks()
+    DelphiDB.welcomed = true
+    local list = login()
+    truthy(list:IsShown() and list.Rows[1]:IsShown())
+    eq(#Stub.requestLog, 0, "at login the list is drawn and nothing is asked of the server")
+    local first = list.Rows[1].quest.id
+    eq(list.Rows[1].Text:GetText():match("^Quest %d+"), "Quest " .. first, "a name the client does not hold shows as the quest's number")
+    -- a name the client does hold is shown without asking
+    Stub.titles[list.Rows[2].quest.id] = "Already Known"
+    D.Refresh()
+    Stub.flush()
+    truthy(list.Rows[2].Text:GetText():find("Already Known", 1, true))
+    eq(#Stub.requestLog, 0, "still nothing asked")
+    -- pointing at the list is the player turning to Delphi: now the missing names are asked for, once each
+    list.Header._scripts.OnEnter(list.Header)
+    local asked = #Stub.requestLog
+    eq(asked, 4, "one request for each line without a name")
+    D.Refresh()
+    Stub.flush()
+    eq(#Stub.requestLog, asked, "and not again")
+    Stub.titles[first] = "Now It Has A Name"
+    Stub.fire("QUEST_DATA_LOAD_RESULT", first, true)
+    Stub.flush()
+    truthy(list.Rows[1].Text:GetText():find("Now It Has A Name", 1, true), "the name arrives and the line shows it")
+
+    -- in a fight the road is not worked out again and nothing is asked; both wait for the fight to end
+    local before = D.roadView
+    Stub.combat = true
+    D.roadStale = true
+    D.UI.RefreshQuestList()
+    truthy(D.roadStale and D.roadView == before, "the road waits")
+    Stub.combat = false
+    Stub.fire("PLAYER_REGEN_ENABLED")
+    truthy(not D.roadStale and D.roadView ~= before, "worked out when the fight is over")
+end)
+
+test("the quest list can be hidden, by a command, its menu or the options, and stays hidden", function()
+    allPicks()
+    DelphiDB.welcomed = true
+    local list = login()
+    local shown = menus()
+    Stub.chat = {}
+    SlashCmdList["DELPHI"]("list")
+    truthy(not list:IsShown() and DelphiDB.list.shown == false, "/delphi list hides it")
+    truthy(Stub.chat[#Stub.chat]:find("/delphi list brings it back", 1, true), "and says how to get it back")
+    D.Refresh()
+    Stub.flush()
+    truthy(not list:IsShown(), "it stays hidden as the road changes")
+    SlashCmdList["DELPHI"]("list")
+    truthy(list:IsShown() and DelphiDB.list.shown == true, "and the same command brings it back")
+    -- right-click the heading: a menu
+    list.Header._scripts.OnClick(list.Header, "RightButton")
+    local menu = shown[#shown]
+    eq(menu.title, "Delphi")
+    eq(menu.items[1].text, "Show this list")
+    eq(menu.items[2].text, "Keep it under the quest tracker")
+    truthy(menu.items[1].get() and menu.items[2].get(), "both ticked as it starts")
+    menu.items[1].set()
+    truthy(not list:IsShown(), "unticking the first hides it")
+    list.Header._scripts.OnClick(list.Header, "LeftButton")
+    eq(#shown, 1, "a left-click on the heading opens no menu")
+    -- the options page has a tick box for it too
+    local box = D.UI.options.list
+    box.GetChecked = function() return true end
+    box._scripts.OnClick(box)
+    truthy(list:IsShown(), "ticked in the options: shown")
+    box.GetChecked = function() return false end
+    box._scripts.OnClick(box)
+    truthy(not list:IsShown() and DelphiDB.list.shown == false, "unticked: hidden")
+    _G.MenuUtil = nil
+end)
+
+test("snapped, the quest list hangs where the game's tracker ends, and follows it", function()
+    allPicks()
+    DelphiDB.welcomed = true
+    local game = gameTracker()
+    local list = login()
+    eq(list._point[1], "TOPLEFT")
+    eq(list._point[2], game.NineSlice, "it hangs from the tracker's background, which ends where its last block ends")
+    eq(list._point[3], "BOTTOMLEFT")
+    eq(list._point[4], 30, "set in to line up with the tracker's own left edge")
+    eq(list:GetWidth(), 260, "as wide as the tracker")
+    -- the tracker folded shut: under its heading
+    game.folded = true
+    Stub.runHooks(game, "Update")
+    eq(list._point[2], game.Header, "folded: under the heading")
+    game.folded = false
+    -- nothing tracked: the tracker is hidden and the list takes its place
+    game:Hide()
+    game._scripts.OnHide(game)
+    eq(list._point[2], game)
+    eq(list._point[3], "TOPLEFT", "nothing tracked: where the tracker would start")
+    game:Show()
+    game._scripts.OnShow(game)
+    eq(list._point[2], game.NineSlice, "and back under it")
+    -- another addon has put the game's tracker away (it is "shown", under a hidden frame): not hung from
+    local away = Stub.new("Frame")
+    away:Hide()
+    game._parent = away
+    Stub.runHooks(game, "Update")
+    eq(list._point[2], UIParent, "a tracker that is not on screen is not hung from")
+    -- and stands in its place with a tracker of its own: the list hangs under that
+    local other = Stub.new("Frame")
+    other._parent, other._w = UIParent, 300
+    _G.EnhancedQuestTrackerFrame = other
+    D.Refresh()
+    Stub.flush()
+    eq(list._point[2], other, "under the other addon's tracker")
+    eq(list._point[3], "BOTTOMLEFT")
+    eq(list:GetWidth(), 300)
+    _G.EnhancedQuestTrackerFrame = nil
+    game._parent = UIParent
+    -- its width is the tracker's until the player gives it one of its own, in Edit Mode, by the grip on its cover
+    Stub.runHooks(game, "Update")
+    eq(list._point[2], game.NineSlice, "back under the game's tracker")
+    eq(list:GetWidth(), 260)
+    local shown = menus()
+    _G.EventRegistry:TriggerEvent("EditMode.Enter")
+    local grip = list.EditModeCover.Grip
+    truthy(grip, "the cover has a grip")
+    grip._scripts.OnDragStart(grip)
+    truthy(list._sizing, "taking the grip sizes the list")
+    list._w = 333.4
+    grip._scripts.OnDragStop(grip)
+    truthy(not list._sizing and DelphiDB.list.width == 333, "the width it is left with is kept")
+    eq(list:GetWidth(), 333)
+    eq(list._point[2], game.NineSlice, "and it is still snapped")
+    game._w = 280
+    Stub.runHooks(game, "Update")
+    eq(list:GetWidth(), 333, "the tracker changing its width no longer changes the list's")
+    list._w = 20
+    grip._scripts.OnDragStart(grip)
+    grip._scripts.OnDragStop(grip)
+    eq(DelphiDB.list.width, 180, "never narrower than it can be read")
+    list.EditModeCover._scripts.OnClick(list.EditModeCover, "RightButton")
+    local menu = shown[#shown]
+    eq(menu.items[3].text, "Match the quest tracker's width", "the menu offers the tracker's width back")
+    menu.items[3].fn()
+    truthy(DelphiDB.list.width == nil and list:GetWidth() == 280, "and then it follows the tracker again")
+    list.EditModeCover._scripts.OnClick(list.EditModeCover, "RightButton")
+    eq(shown[#shown].items[3].text, "Open Delphi", "(the offer is only there when there is a width to give up)")
+    _G.EventRegistry:TriggerEvent("EditMode.Exit")
+    _G.MenuUtil = nil
+    game._w = 260
+    -- let go of the tracker: it stays where it stands
+    rawset(list, "_left", 640)
+    rawset(list, "_top", 420)
+    D.UI.SnapQuestList(false)
+    truthy(DelphiDB.list.snap == false and DelphiDB.list.x == 640 and DelphiDB.list.y == 420, "unsnapped: its place is kept")
+    eq(list._point[2], UIParent)
+    eq(list._point[4], 640)
+    eq(list._point[5], 420)
+    D.UI.SnapQuestList(true)
+    eq(list._point[2], game.NineSlice, "and snapped again")
+    -- with no tracker of any kind it has a place of its own
+    _G.ObjectiveTrackerFrame = nil
+    D.UI.ForgetQuestList()
+    DelphiDB.list = nil
+    D.Refresh()
+    Stub.flush()
+    eq(DelphiQuestList._point[2], UIParent, "no tracker at all: a place of its own")
+    eq(#Stub.changed, 0)
+end)
+
+test("in the game's Edit Mode the quest list can be dragged, and dropped under the tracker it snaps", function()
+    allPicks()
+    DelphiDB.welcomed = true
+    local game = gameTracker()
+    local list = login()
+    local shown = menus()
+    SlashCmdList["DELPHI"]("list")
+    truthy(not list:IsShown(), "hidden by the player")
+    _G.EventRegistry:TriggerEvent("EditMode.Enter")
+    local cover = list.EditModeCover
+    truthy(list:IsShown() and cover and cover:IsShown(), "Edit Mode shows it all the same, under a cover to take hold of")
+    eq(cover.Label:GetText(), "Delphi's quest list")
+    eq(cover.Hint:GetText(), "Hidden. Right-click to show it.")
+    eq(list._alpha, 0.5, "dimmed, since it is hidden outside Edit Mode")
+    cover._scripts.OnClick(cover, "RightButton")
+    shown[#shown].items[1].set()
+    truthy(DelphiDB.list.shown and list._alpha == 1, "its menu shows it")
+    eq(cover.Hint:GetText(), "Drag to move. Drop it under the quest tracker to snap it there.")
+    -- take hold: it lets go of the tracker; drop it somewhere else: it stays there
+    eq(list._point[2], game.NineSlice)
+    cover._scripts.OnDragStart(cover)
+    truthy(DelphiDB.list.snap == false and list._moving, "taken hold of: unsnapped and moving")
+    rawset(list, "_left", 400)
+    rawset(list, "_top", 300)
+    cover._scripts.OnDragStop(cover)
+    truthy(not list._moving and DelphiDB.list.snap == false, "dropped far from the tracker: free")
+    eq(DelphiDB.list.x, 400)
+    eq(DelphiDB.list.y, 300)
+    eq(list._point[2], UIParent)
+    eq(list._point[4], 400)
+    -- drop it within reach of its place under the tracker (the tracker's left edge, just under where it ends): it snaps
+    cover._scripts.OnDragStart(cover)
+    rawset(list, "_left", 1012)
+    rawset(list, "_top", 470)
+    cover._scripts.OnDragStop(cover)
+    truthy(DelphiDB.list.snap == true, "dropped under the tracker: snapped")
+    eq(list._point[2], game.NineSlice)
+    _G.EventRegistry:TriggerEvent("EditMode.Exit")
+    truthy(not cover:IsShown() and list:IsShown(), "Edit Mode over: the cover goes, the list stays")
+    SlashCmdList["DELPHI"]("list")
+    _G.EventRegistry:TriggerEvent("EditMode.Enter")
+    _G.EventRegistry:TriggerEvent("EditMode.Exit")
+    truthy(not list:IsShown(), "a hidden list is hidden again when Edit Mode ends")
+    _G.MenuUtil, _G.ObjectiveTrackerFrame = nil, nil
+end)
+
+test("skins: every part has a name, a skin is told as parts are made, and Masque is handed the icon buttons", function()
+    allPicks()
+    DelphiDB.welcomed = true
+    local heard, added, group = {}, {}, nil
+    table.insert(DelphiQuestListSkins, function(what, list, row)
+        heard[#heard + 1] = what
+        truthy(list == DelphiQuestList, "the list itself comes with every call")
+        if what == "row" then truthy(row.Text and row.Detail and row.Icon and row.IconButton and row.Highlight and row.Selected, "a line's parts") end
+    end)
+    table.insert(DelphiQuestListSkins, function() error("a skin that goes wrong") end)
+    table.insert(DelphiQuestListSkins, "not a function at all")
+    _G.LibStub = function(name)
+        if name ~= "Masque" then return nil end
+        return { Group = function(_, addon, sub)
+            group = { addon, sub }
+            return { AddButton = function(_, button, regions, kind, strict) added[#added + 1] = { button = button, regions = regions, kind = kind, strict = strict } end }
+        end }
+    end
+    local list = login()
+    truthy(list:IsShown() and list.Rows[5]:IsShown(), "a skin that goes wrong does not stop the list")
+    eq(table.concat(heard, " "), "built row row row row row updated", "told of the list, of each line as it is made, and of the redraw")
+    for _, key in ipairs({ "Background", "Header", "Rows", "Empty" }) do truthy(list[key], "the list has a part named " .. key) end
+    for _, key in ipairs({ "Text", "Icon", "IconButton", "MinimizeButton", "SettingsButton", "Background" }) do truthy(list.Header[key], "the heading has a part named " .. key) end
+    -- Masque: one group, the heading's icon button and each line's
+    eq(group[1], "Delphi")
+    eq(group[2], "Quest list")
+    eq(#added, 6, "six icon buttons")
+    eq(added[1].button, list.Header.IconButton)
+    eq(added[2].button, list.Rows[1].IconButton)
+    truthy(added[2].regions.Icon == list.Rows[1].Icon and added[2].strict == true, "each with its icon named, and nothing else to be touched")
+    -- a skin that arrives late is told of everything there is, once
+    local late = {}
+    table.insert(DelphiQuestListSkins, function(what) late[#late + 1] = what end)
+    D.Refresh()
+    Stub.flush()
+    eq(table.concat(late, " "), "built row row row row row updated")
+    eq(heard[#heard], "updated")
+    eq(#heard, 8, "the first skin heard only of the redraw")
+    _G.LibStub = nil
+end)
+
+test("EllesmereUI: Delphi registers a skin of its own frames and uses only the tools it is handed", function()
+    allPicks()
+    DelphiDB.welcomed = true
+    local got = { fonts = {}, icons = {} }
+    _G.EllesmereUI = { RegisterSkin = function(name, apply) got.name, got.apply = name, apply end }
+    assert(loadfile("Delphi/QuestList.lua"))("Delphi", D)       -- as when the game loads Delphi after EllesmereUI
+    eq(got.name, "Delphi", "registered under the addon's own name")
+    eq(#DelphiQuestListSkins, 0, "nothing is done until EllesmereUI calls back: the player may have switched the skin off")
+    got.apply({ Font = function(text) got.fonts[#got.fonts + 1] = text end, SquareIcon = function(icon, parent) got.icons[#got.icons + 1] = { icon, parent } end })
+    local list = login()
+    eq(#got.fonts, 2 + 2 * 5, "the player's font on the heading's text and on every line")
+    eq(#got.icons, 1)
+    truthy(got.icons[1][1] == list.Header.Icon and got.icons[1][2] == list.Header.IconButton, "the heading's icon squared")
+    -- tools that are missing or go wrong do no harm
+    D.UI.ForgetQuestList()
+    for i = #DelphiQuestListSkins, 1, -1 do DelphiQuestListSkins[i] = nil end
+    got.apply({ Font = function() error("no") end })
+    D.Refresh()
+    Stub.flush()
+    truthy(DelphiQuestList:IsShown() and DelphiQuestList.Rows[1]:IsShown())
+    _G.EllesmereUI = nil
+    assert(loadfile("Delphi/QuestList.lua"))("Delphi", D)
+end)
 
 test("events that arrive before login do no harm", function()
     D.ready = nil

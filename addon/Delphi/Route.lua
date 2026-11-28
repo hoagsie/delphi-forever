@@ -445,6 +445,11 @@ function D.Journey(c)
     return items
 end
 
+-- A quest this many levels under the character is overdue: worth leaving the zone at hand for, if it is near enough.
+-- Each level under counts as PULL (in the units journeys are measured in: thousands of yards, times 0.8), up to
+-- PULL_MOST levels. Six levels under is where the game begins to pay less for a quest.
+local OVERDUE, PULL, PULL_MOST = 3, 0.5, 6
+
 function D.Simulate(items, c)
     local data = D.data
     local need, questRule, killRule, maps = data.need, data.questRule, data.killRule, data.maps
@@ -522,15 +527,36 @@ function D.Simulate(items, c)
             if not isDry[level] then isDry[level] = true dry[#dry + 1] = level end
             level, into = level + 1, 0
         else
-            local go = (here ~= nil and areas[here]) and here or nil
-            if go == nil then
-                local best
+            -- Where next. Each stop has a pull: how far under the character its lowest quest is. Such a quest is about
+            -- to pay less, or already does, and the later steps of its story wait on it, so it should not be left for
+            -- last. Against the pull stands the journey there.
+            --   * Standing in a zone with something to do, stay, unless another zone holds an overdue quest (OVERDUE or
+            --     more levels under) whose pull, less the journey, beats this zone's own.
+            --   * Otherwise go where the journey is short, the quests are not above the character, and the pull is strong.
+            -- So an overdue quest next door comes before the quests at hand, and one across the sea waits its turn.
+            local low = {}
+            for map, list in pairs(areas) do
+                local l = list[1].lv
+                for i = 2, #list do if list[i].lv < l then l = list[i].lv end end
+                low[map] = l
+            end
+            local function pull(map) return math.min(PULL_MOST, math.max(0, level - low[map])) * PULL end
+            local function journey(map) return (not maps[map]) and 2 or (pos == nil and 0 or dist(pos, map) * 0.8) end
+            local go, best
+            if here ~= nil and areas[here] then
+                go, best = here, -pull(here)
+                for map in pairs(areas) do
+                    if map ~= here and maps[map] and level - low[map] >= OVERDUE then      -- only to a zone whose place is known
+                        local score = journey(map) - pull(map)
+                        if score < best or (score == best and go ~= here and map < go) then best, go = score, map end
+                    end
+                end
+            else
                 for map, list in pairs(areas) do
                     local sum = 0
                     for _, q in ipairs(list) do sum = sum + q.lv end
                     local mean = sum / #list
-                    local travel = (not maps[map]) and 2 or (pos == nil and 0 or dist(pos, map) * 0.8)
-                    local score = travel + math.max(0, mean - level) + math.max(0, level - mean) * 0.35 - math.min(#list, 10) * 0.15
+                    local score = journey(map) + math.max(0, mean - level) - pull(map) - math.min(#list, 10) * 0.15
                     if not best or score < best or (score == best and map < go) then best, go = score, map end   -- ties: lower map id, never chance
                 end
             end

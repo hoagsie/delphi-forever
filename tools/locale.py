@@ -35,7 +35,7 @@ LITERAL = re.compile(r'\bL\[\s*"((?:[^"\\\n]|\\.)*)"\s*\]')
 ESCAPES = {'n': '\n', 't': '\t', '"': '"', "'": "'", '\\': '\\'}
 SPEC = re.compile(r'%(?:(\d+)\$)?([-+ #0]*\d*(?:\.\d+)?[sdfiqxXgc])|%%')
 COLOUR = re.compile(r'\|c[0-9a-fA-F]{8}|\|r')
-COMMAND = re.compile(r'/delphi(?: (?:odyssey|professions|options|welcome|check|about|clear)\b(?: (?:save|load|delete|reset|clear)\b)?)?')
+COMMAND = re.compile(r'/delphi(?: (?:odyssey|professions|options|welcome|check|about|clear|list)\b(?: (?:save|load|delete|reset|clear)\b)?)?')
 
 DATA_KEYS_LUA = r'''
 package.path = "tests/?.lua;" .. package.path

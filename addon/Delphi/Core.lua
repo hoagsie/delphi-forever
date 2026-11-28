@@ -104,15 +104,17 @@ function D.LogSize()
 end
 
 local titleAsked = {}
--- The quest's name comes from the game, never from our data. Until the game has it, show the number.
-function D.QuestTitle(questID)
+function D.ForgetTitles() titleAsked = {} end      -- which names have been asked for; the tests start each case afresh
+-- The quest's name comes from the game, never from our data. Until the game has it, show the number. The second
+-- answer says whether it is the name. `quiet` only reads what the client already holds: nothing is asked of the server.
+function D.QuestTitle(questID, quiet)
     local title = C_QuestLog and call(C_QuestLog.GetTitleForQuestID, questID)
-    if title and title ~= "" then return title end
-    if C_QuestLog and not titleAsked[questID] then                -- once per quest; the answer arrives as an event and the window refreshes
+    if title and title ~= "" then return title, true end
+    if C_QuestLog and not quiet and not titleAsked[questID] then  -- once per quest; the answer arrives as an event and the window refreshes
         titleAsked[questID] = true
         call(C_QuestLog.RequestLoadQuestByID, questID)
     end
-    return L["Quest %s"]:format(questID)
+    return L["Quest %s"]:format(questID), false
 end
 
 function D.MapName(map)
@@ -761,6 +763,7 @@ function events.PLAYER_LOGIN()
     pcall(D.Check, false)
     D.ready = true
     if D.UI and D.UI.Register then D.UI.Register() end
+    if D.UI and D.UI.RegisterQuestList then D.UI.RegisterQuestList() end
     -- Say so, once, every login: an addon that loads in silence looks like one that did not load.
     D.Print(L["is loaded. Type /delphi to open it, or find Delphi in the addon list by the minimap."])
     -- The first time Delphi is seen (or the first time since the welcome was added), open the window with the welcome
@@ -770,6 +773,11 @@ function events.PLAYER_LOGIN()
         C_Timer.After(2, function() if D.UI and D.UI.ShowWelcome and not D.db.welcomed then D.UI.ShowWelcome() end end)
     end
     D.Refresh()
+end
+
+-- Out of a fight: the list by the quest tracker catches up on what it put off.
+function events.PLAYER_REGEN_ENABLED()
+    if D.UI and D.UI.QuestListDue then D.UI.QuestListDue() end
 end
 
 function events.PLAYER_XP_UPDATE(unit)
@@ -915,12 +923,14 @@ SlashCmdList["DELPHI"] = function(msg)
         end
     elseif msg == "professions" or msg == "profession" then
         D.Professions(true)
+    elseif msg == "list" then
+        if D.UI and D.UI.ShowQuestList then D.UI.ShowQuestList(nil, true) end
     elseif msg == "options" then
         if D.UI and D.UI.OpenOptions then D.UI.OpenOptions() end
     elseif msg == "welcome" then
         if D.UI and D.UI.ShowWelcome then D.UI.ShowWelcome() end
     elseif msg == "about" then
-        D.Print(L["version %s, data from game build %s"]:format("0.1.0", D.data.gameBuild))
+        D.Print(L["version %s, data from game build %s"]:format("0.1.1", D.data.gameBuild))
         D.Print(D.data.credit)
     elseif D.UI and D.UI.Toggle then
         D.UI.Toggle()

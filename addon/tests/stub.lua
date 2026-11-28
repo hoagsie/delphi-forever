@@ -100,6 +100,23 @@ function Widget:SetAllPoints(other) rawset(self, "_allPoints", other or true) en
 function Widget:GetStringWidth() return #tostring(rawget(self, "_text") or "") * 6 end
 function Widget:GetEffectiveScale() return 1 end
 function Widget:GetLeft() return rawget(self, "_left") or 0 end
+function Widget:GetBottom() return rawget(self, "_bottom") end
+function Widget:GetStringHeight() return rawget(self, "_stringH") or 12 end
+function Widget:StartSizing() rawset(self, "_sizing", true) end
+function Widget:SetNormalAtlas(name) rawset(self, "_atlas", name) end
+function Widget:GetParent() return rawget(self, "_parent") end
+-- On screen: shown, and so is everything it stands in.
+function Widget:IsVisible()
+    local f = self
+    while type(f) == "table" do
+        if not f._shown then return false end
+        f = rawget(f, "_parent")
+    end
+    return true
+end
+function Widget:SetParent(parent) rawset(self, "_parent", parent) end
+function Widget:StartMoving() rawset(self, "_moving", true) end
+function Widget:StopMovingOrSizing() rawset(self, "_moving", false) rawset(self, "_sizing", false) end
 function Widget:GetTop() return rawget(self, "_top") or self._h end
 function Widget:IsMouseOver() return Stub.mouseOver == self end
 function Widget:SetHeight(h) self._h = h end

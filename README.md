@@ -24,12 +24,19 @@ Delphi advises. It never accepts, hands in, abandons or tracks a quest for you.
 - **Where it takes you.** A map of the zones on your road, in the order the road takes them.
 - **Finding the start.** Click a quest to mark where it begins: on the world map, on the minimap, and with one line in chat.
   Quest givers on your road carry a small mark on their nameplate.
+- **A list by the quest tracker.** The next quests on your journey, in a short list under the game's own quest
+  tracker, so your road stays in view with the window shut. Click a line to mark where that quest starts. It follows
+  the tracker as quests come and go and is as wide as it; move it or give it another width in the game's Edit Mode,
+  or hide it. The gear in its heading opens Delphi's options.
 - **Odysseys.** Save a set of picks under a name and load it on another character.
 - **Professions.** For each profession you have: your rank, the next tier and where to learn it, and the recipes a trainer,
   a vendor or a quest will give you, each with where to get it.
 - **Replay.** Lay out every quest of your picks from level 1, whatever level you are, with the game's low-level quests shown.
 
-It works beside DialogueUI when that addon is installed, and falls back to a plain note if it cannot.
+It works beside DialogueUI when that addon is installed, and falls back to a plain note if it cannot. If Enhanced
+Quest Tracker has taken the place of the game's quest tracker, the list stands under that one. Addons that restyle the
+interface can restyle the list: Masque and EllesmereUI are supported directly, and `docs/SKINNING.md` names every part
+for the rest.
 
 ## What it does not do
 
@@ -37,10 +44,12 @@ It works beside DialogueUI when that addon is installed, and falls back to a pla
 - It does not show quest text or spoil a story: it shows the game's own quest name and where to go.
 - It does not draw an arrow across your screen.
 - It asks the game's servers for nothing in bulk. A quest's or a recipe's name is asked for once, when a line shows it.
+  The list by the quest tracker is on screen from login, so until you turn to Delphi (open its window, or point at
+  the list) it shows only the names your game already holds, and a quest's number where it holds none.
 
 ## Install
 
-Download `Delphi-0.1.0.zip` from the [releases page](https://github.com/hoagsie/delphi-forever/releases) and unzip it into
+Download the latest `Delphi-x.y.z.zip` from the [releases page](https://github.com/hoagsie/delphi-forever/releases) and unzip it into
 `World of Warcraft/_forever_/Interface/AddOns`, so that the folder is `AddOns/Delphi`. Start the game and type `/delphi`.
 
 From a clone, copy the `addon/Delphi` folder to the same place.
@@ -52,6 +61,7 @@ From a clone, copy the `addon/Delphi` folder to the same place.
 | `/delphi` | open or close the window |
 | `/delphi odyssey` | list saved Odysseys; `save <name>`, `load <name>`, `delete <name>`, `reset`, `clear` |
 | `/delphi professions` | the next tier of each profession you have, and where to learn it |
+| `/delphi list` | show or hide the list by the quest tracker |
 | `/delphi clear` | clear the mark on the map |
 | `/delphi options` | open Delphi's page in the game's Options |
 | `/delphi welcome` | show the welcome page again |
@@ -71,6 +81,8 @@ From a clone, copy the `addon/Delphi` folder to the same place.
   too has only been run on an English client.
 - **Played on one Horde character.** Alliance roads come from the same data and the same rules, but have not been walked
   in the game.
+- **Other addons' looks.** The support for Masque and EllesmereUI was written from their documentation and has not
+  been run beside them. Nor has the list been run under Enhanced Quest Tracker.
 - **The classification is a model's.** See "How Delphi was made".
 
 Found a problem? Open an issue at https://github.com/hoagsie/delphi-forever/issues. What `/delphi check` prints helps.

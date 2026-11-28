@@ -310,5 +310,20 @@
  "where is not on record": "地點尚無紀錄",
  "your picks are back to the Odyssey \"%s\" as saved.": "你的選擇已還原為已儲存的奧德賽「%s」。",
  "your picks are not from a saved Odyssey, so there is nothing to go back to.": "你的選擇並非來自已儲存的奧德賽，因此無從還原。",
- "your picks are now the Odyssey \"%s\".": "你的選擇現在是奧德賽「%s」。"
+ "your picks are now the Odyssey \"%s\".": "你的選擇現在是奧德賽「%s」。",
+ "Click to mark where this quest starts.": "點選以標示這個任務的起點。",
+ "Delphi's quest list": "Delphi 的任務清單",
+ "Drag to move. Drop it under the quest tracker to snap it there.": "拖曳以移動。放到任務追蹤器下方即可吸附在那裡。",
+ "Hidden. Right-click to show it.": "已隱藏。按右鍵以顯示。",
+ "Keep it under the quest tracker": "固定在任務追蹤器下方",
+ "Nothing to pick up at this level.": "這個等級沒有可接的任務。",
+ "Right-click its heading for more, or move it in the game's Edit Mode. /delphi list shows and hides it.": "對標題按右鍵可查看更多，或在遊戲的編輯模式中移動它。/delphi list 可顯示或隱藏它。",
+ "Show the quest list": "顯示任務清單",
+ "Show this list": "顯示此清單",
+ "The next quests on your journey, in a short list under the game's quest tracker. Click one to mark where it starts.": "你旅程中接下來的任務，以簡短清單顯示在遊戲的任務追蹤器下方。點選其中一個即可標示它的起點。",
+ "could not build the quest list: %s": "無法建立任務清單：%s",
+ "the quest list is hidden. /delphi list brings it back.": "任務清單已隱藏。/delphi list 可將它找回。",
+ "the quest list is shown. Right-click its heading for more.": "任務清單已顯示。對標題按右鍵可查看更多。",
+ "Drag to change the width.": "拖曳以調整寬度。",
+ "Match the quest tracker's width": "與任務追蹤器同寬"
 }

@@ -211,6 +211,9 @@
  "Click a quest in the list to mark where it starts: on your maps, and with one line in chat.": [
   "UI.lua"
  ],
+ "Click to mark where this quest starts.": [
+  "QuestList.lua"
+ ],
  "Click to open your journey.": [
   "UI.lua"
  ],
@@ -256,6 +259,9 @@
  "Delphi's options are in the game's Options, under AddOns.": [
   "UI.lua"
  ],
+ "Delphi's quest list": [
+  "QuestList.lua"
+ ],
  "Delphi: where this quest starts.": [
   "UI.lua"
  ],
@@ -270,6 +276,9 @@
  ],
  "DialogueUI's quest list is not built the way Delphi knows (%s). Nothing of it is touched; your journey's quests are named beside its window instead.": [
   "UI.lua"
+ ],
+ "Drag to move. Drop it under the quest tracker to snap it there.": [
+  "QuestList.lua"
  ],
  "Dragons": [
   "the data"
@@ -353,6 +362,9 @@
  "Heroic": [
   "the data"
  ],
+ "Hidden. Right-click to show it.": [
+  "QuestList.lua"
+ ],
  "Hillsbrad": [
   "the data"
  ],
@@ -365,6 +377,9 @@
  "Journeyman": [
   "Core.lua",
   "Professions.lua"
+ ],
+ "Keep it under the quest tracker": [
+  "QuestList.lua"
  ],
  "Kirin Tor": [
   "the data"
@@ -427,7 +442,8 @@
   "the data"
  ],
  "Next on your journey": [
-  "UI.lua"
+  "UI.lua",
+  "QuestList.lua"
  ],
  "No place on record for %s": [
   "Map.lua"
@@ -446,6 +462,9 @@
  ],
  "Nothing higher to learn.": [
   "Professions.lua"
+ ],
+ "Nothing to pick up at this level.": [
+  "QuestList.lua"
  ],
  "Nothing to pick up at this level. Open a topic on the left and add a pick.": [
   "UI.lua"
@@ -466,7 +485,8 @@
   "the data"
  ],
  "Open Delphi": [
-  "UI.lua"
+  "UI.lua",
+  "QuestList.lua"
  ],
  "Open your %s window once so Delphi can see what you already know.": [
   "Professions.lua"
@@ -512,6 +532,9 @@
  ],
  "Right where you stand": [
   "Core.lua"
+ ],
+ "Right-click its heading for more, or move it in the game's Edit Mode. /delphi list shows and hides it.": [
+  "UI.lua"
  ],
  "Right-click to clear this mark.": [
   "UI.lua"
@@ -560,6 +583,12 @@
  ],
  "Shadow Council": [
   "the data"
+ ],
+ "Show the quest list": [
+  "UI.lua"
+ ],
+ "Show this list": [
+  "QuestList.lua"
  ],
  "Silverpine": [
   "the data"
@@ -642,6 +671,9 @@
  ],
  "The game has not handed over its world map yet.": [
   "Map.lua"
+ ],
+ "The next quests on your journey, in a short list under the game's quest tracker. Click one to mark where it starts.": [
+  "UI.lua"
  ],
  "The undead": [
   "the data"
@@ -791,6 +823,9 @@
  "could not build the aside: %s": [
   "UI.lua"
  ],
+ "could not build the quest list: %s": [
+  "QuestList.lua"
+ ],
  "could not build the welcome: %s": [
   "UI.lua"
  ],
@@ -816,7 +851,8 @@
   "Core.lua"
  ],
  "in your log  -  %s": [
-  "UI.lua"
+  "UI.lua",
+  "QuestList.lua"
  ],
  "is loaded. Type /delphi to open it, or find Delphi in the addon list by the minimap.": [
   "Core.lua"
@@ -862,7 +898,8 @@
  ],
  "place not on record": [
   "UI.lua",
-  "Professions.lua"
+  "Professions.lua",
+  "QuestList.lua"
  ],
  "quest": [
   "Professions.lua"
@@ -912,6 +949,12 @@
  ],
  "the quest giver": [
   "Core.lua"
+ ],
+ "the quest list is hidden. /delphi list brings it back.": [
+  "QuestList.lua"
+ ],
+ "the quest list is shown. Right-click its heading for more.": [
+  "QuestList.lua"
  ],
  "the trainer": [
   "Core.lua"

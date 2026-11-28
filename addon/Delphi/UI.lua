@@ -511,7 +511,10 @@ local function BuildMain()
 end
 
 function UI.Update()
-    if not main or not main:IsShown() then return end
+    if not main or not main:IsShown() then
+        if UI.RefreshQuestList then UI.RefreshQuestList() end       -- the list by the quest tracker shows the road too
+        return
+    end
     local c = D.Character()
     main.who:SetText(L["Level %s %s %s"]:format(tostring(c.level), c.raceShown or c.raceBase or "?", c.classShown or c.class or "?"))
     if not c.sideCode then
@@ -526,7 +529,7 @@ function UI.Update()
             or ("|cff9d9d9d" .. (any and L["not saved"] or L["none yet"]) .. "|r")))
     end
     view = D.Simulate(D.Journey(c), c)
-    D.road, D.roadStale = {}, false
+    D.road, D.roadStale, D.roadView = {}, false, view
     for _, q in ipairs(view.used) do D.road[q.id] = true end
     UI.RefreshPlates()
 
@@ -613,6 +616,7 @@ function UI.Update()
 
     main.mapnote:SetText(UI.DrawMap(view, c, markedItem) or "")
     if UI.RefreshProfessions then UI.RefreshProfessions() end
+    if UI.RefreshQuestList then UI.RefreshQuestList() end
 end
 
 function UI.Toggle()
@@ -621,7 +625,13 @@ function UI.Toggle()
         local ok, err = pcall(BuildMain)
         if not ok then D.Print(L["could not build the window: %s"]:format(tostring(err))) main = nil return end
     end
-    if main:IsShown() then main:Hide() else main:Show() UI.Update() end
+    if main:IsShown() then
+        main:Hide()
+    else
+        main:Show()
+        if UI.WakeQuestList then UI.WakeQuestList(true) end      -- the player has turned to Delphi: the list may ask for names
+        UI.Update()
+    end
 end
 
 function UI.Open()
@@ -969,18 +979,20 @@ local function Givers()
     return givers.by
 end
 
--- The quests on the road now, as a set. Worked out again only after something has changed.
+-- The quests on the road now, as a set. Worked out again only after something has changed. The road as laid out, in
+-- order, is kept beside it (D.roadView) for the list by the quest tracker.
 function D.Road()
     if not D.road or D.roadStale then
         local c = D.Character()
-        local set = {}
+        local set, laid = {}, nil
         if c.sideCode then
             local ok, road = pcall(function() return D.Simulate(D.Journey(c), c) end)
             if ok then
+                laid = road
                 for _, q in ipairs(road.used) do set[q.id] = true end
             end
         end
-        D.road, D.roadStale = set, false
+        D.road, D.roadStale, D.roadView = set, false, laid
     end
     return D.road
 end
@@ -1277,7 +1289,12 @@ local function BuildOptions()
         .. L["the trainer, the book and who sells it, or the quest."] .. " " .. L["Type /delphi professions to see them all at any time."],
         function() return D.db.professions == true end,
         function(on) D.db.professions = on or nil if on then D.Professions(false) end end)
-    panel:SetScript("OnShow", function() panel.follow:Sync() panel.replay:Sync() panel.professions:Sync() end)
+    panel.list = Option(panel.professions.note, -14, L["Show the quest list"],
+        L["The next quests on your journey, in a short list under the game's quest tracker. Click one to mark where it starts."] .. " "
+        .. L["Right-click its heading for more, or move it in the game's Edit Mode. /delphi list shows and hides it."],
+        function() return type(D.db.list) ~= "table" or D.db.list.shown ~= false end,
+        function(on) if UI.ShowQuestList then UI.ShowQuestList(on) end end)
+    panel:SetScript("OnShow", function() panel.follow:Sync() panel.replay:Sync() panel.professions:Sync() panel.list:Sync() end)
     local category = Settings.RegisterCanvasLayoutCategory(panel, "Delphi")
     Settings.RegisterAddOnCategory(category)
     UI.options = panel
