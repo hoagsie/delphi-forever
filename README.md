@@ -1,3 +1,13 @@
+> Note from the author:
+> 
+> This brain spurt was out of a desire to have some guidance on things I could personally enjoy but I feel like add-ons like Questie and RXP are too overbearing and fundamentally prevent you from actually engaging in the game. "Just follow the arrow." If that's all you want then cool. I enjoy the stories and lore of WoW and am chronically let down at how that's expressed to me as a player.
+> 
+> My hope is that with this project we can strike a middle ground and get some guidance, have some assurance you're on track to 60, and then I just thought it would be cool to have a map to show you the macro level of what/where/when. However, that requires doing a meticulous evaluation of quest text, note text, the context of the quest itself, making sure chains are all associated correctly and so on. There are over 5,000 quests in all so I absolutely AI'd the hell out of this to get it out the door.
+>
+> This addon has seen approximately zero serious usage as of writing. I'm very open to taking on reports to fix quest classifications, being open to new story classifications (which requires running the analysis over the whole corpus again so not going to be a super frequent thing), onboarding different things to look in that analysis and more! This is just the beginning of something I hope does get some real usage into it. After I publish this I'm going to roll a character and see how it's doing in that organic fashion. I've tested it locally to have some assurance in its basic operability.
+>
+> By all means take it for a spin and leave some feedback if you feel so disposed. If you want to get involved in the classification and analysis part of it throw me a line. This addon is only ever meant to be a guide and advisor. It should never force you down a road or toward content. 
+
 # Delphi
 
 A "choose your own journey" leveling companion for World of Warcraft: Forever.
