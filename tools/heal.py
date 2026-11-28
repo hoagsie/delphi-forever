@@ -18,6 +18,7 @@ What counts as settled, and what is only a hint. Each sign was held against ques
   whoever takes it in is friendly to both right 494 of 722                                   not used at all
   who the giver is friendly to            agrees on 485 of 538                               a hint only (`side_hint`)
   class limit                             same class on all 482 quests both sources mark     settles the classes
+  the game's class category               same class on all 480 quests that also have a limit settles the classes
   position of an NPC or object            98% within 1% of the map of the observed spot      places the giver
   exclusive pairs                         880 of 987 are plainly copies (same name, other side or race); the rest are
                                           real either-or choices                              closes one when the other is taken
@@ -48,6 +49,7 @@ import collections
 import json
 
 from common import DATA, EG, load_jsonl, races_of
+from required import CLASS_SORT  # noqa: E402
 
 GAME = DATA / 'game' / 'quests.jsonl'
 QUESTIE = DATA / 'questie'
@@ -277,6 +279,13 @@ def heal(facts):
                 c['class limit from QuestieDB'] += 1
         elif src.quests:
             c['not in QuestieDB'] += 1
+        # A quest the game files under a class's own category is that class's. On all 480 quests that have both a class
+        # category and a class limit from QuestieDB the class is the same (2026-11-28), so the category settles the
+        # quests that have no limit on record. Without it, a character of another class was offered them as steps of a story.
+        if not f.get('classes') and f.get('category_id') in CLASS_SORT:
+            f['classes'] = [CLASS_SORT[f['category_id']]]
+            healed['classes'] = 'class category'
+            c['class limit from the class category'] += 1
         f['healed'] = healed or None
         c['quests healed in some way'] += bool(healed)
     report = {k: v for k, v in sorted(c.items())}

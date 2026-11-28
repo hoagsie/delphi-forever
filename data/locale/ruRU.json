@@ -325,5 +325,19 @@
  "the quest list is hidden. /delphi list brings it back.": "список заданий скрыт. /delphi list вернёт его.",
  "the quest list is shown. Right-click its heading for more.": "список заданий показан. Щёлкните правой кнопкой по заголовку, чтобы увидеть больше.",
  "Drag to change the width.": "Перетащите, чтобы изменить ширину.",
- "Match the quest tracker's width": "Ширина как у отслеживания заданий"
+ "Match the quest tracker's width": "Ширина как у отслеживания заданий",
+ "Picks that would add the most quests here": "Выборы, которые добавят здесь больше всего заданий",
+ "%d level holds more quests than you can do at full XP": "Уровней с избытком заданий: %d",
+ "%d levels hold more quests than you can do at full XP": "Уровней с избытком заданий: %d",
+ "could not find the game's low level quests setting:": "не удалось найти настройку игры для заданий низкого уровня:",
+ "Overfull levels: %s": "Уровни с избытком: %s",
+ "Some levels of your road hold more quests than you can do before you outgrow them. The game can keep marking the givers of quests far under your level, so you can still find them and do them, for less XP.": "На некоторых уровнях вашего пути заданий больше, чем вы успеете выполнить, пока не перерастёте их. Игра может и дальше отмечать квестодателей заданий, намного ниже вашего уровня, чтобы вы всё же нашли и выполнили их с меньшим опытом.",
+ "Turn on the game's low level quests setting?": "Включить настройку игры для заданий низкого уровня?",
+ "Untick a pick to thin them out. Or click here, and the game will keep marking the givers of low level quests so you can still do them.": "Снимите отметку с выбора, чтобы их стало меньше. Или нажмите здесь, и игра продолжит отмечать квестодателей заданий низкого уровня, чтобы вы всё же могли их выполнить.",
+ "You will outgrow some of their quests before you reach them. A quest more than five levels under you pays less, and Delphi leaves it off your road.": "Вы перерастёте часть их заданий, не дойдя до них. Задание ниже вашего уровня более чем на пять уровней даёт меньше опыта, и Delphi не включает его в ваш путь.",
+ "the game's low level quests setting is already on.": "настройка игры для заданий низкого уровня уже включена.",
+ "the game's low level quests setting is now on: the givers of quests far under your level keep their marks. The minimap's tracking menu turns it off.": "настройка игры для заданий низкого уровня теперь включена: квестодатели заданий, намного ниже вашего уровня, сохраняют свои значки. Выключить её можно в меню отслеживания у миникарты.",
+ "%d of the %d quests of this level come too late on your road for full XP, or not at all": "Заданий этого уровня, до которых путь доходит слишком поздно для полного опыта или не доходит: %d из %d",
+ "No, and stop asking": "Нет, и больше не спрашивать",
+ "Yes, turn it on": "Да, включить"
 }

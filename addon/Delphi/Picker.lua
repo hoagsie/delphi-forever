@@ -32,15 +32,17 @@ local function ApplyScroll()
     end
 end
 
--- Which topics are open is remembered. The first time, the topics that already hold a pick start open.
+-- Which topics are open is remembered. The first time, the topics that already hold a pick start open; with no pick
+-- made yet, the first topic does, so there is something to choose from in view.
 local function EnsureOpen()
     if type(D.db.open) == "table" then return end
     D.db.open = {}
     for _, head in ipairs(heads) do
         for _, row in ipairs(head.rows) do
-            if D.db.picks[row.pick] then D.db.open[head.title] = true end
+            if D.me.picks[row.pick] then D.db.open[head.title] = true end
         end
     end
+    if next(D.db.open) == nil and heads[1] then D.db.open[heads[1].title] = true end
 end
 
 -- Put every header and row where it belongs for what is open now.
@@ -167,7 +169,7 @@ function UI.BuildPicker(parent, x, y, w, h)
                 GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
                 GameTooltip:SetText(L[self.pick])
                 GameTooltip:AddLine((n.total == 1 and L["%d quest ahead of you matches."] or L["%d quests ahead of you match."]):format(n.total), 1, 1, 1)
-                if D.db.picks[self.pick] then
+                if D.me.picks[self.pick] then
                     if n.only < n.total then
                         GameTooltip:AddLine(L["%d of them your other picks bring too."]:format(n.total - n.only), 0.7, 0.7, 0.7)
                     end
@@ -182,7 +184,7 @@ function UI.BuildPicker(parent, x, y, w, h)
             end)
             row:SetScript("OnLeave", function() GameTooltip:Hide() end)
             row:SetScript("OnClick", function(self)
-                D.db.picks[self.pick] = (not D.db.picks[self.pick]) or nil
+                D.me.picks[self.pick] = (not D.me.picks[self.pick]) or nil
                 UI.Update()
             end)
             row:Hide()
@@ -203,7 +205,7 @@ function UI.SyncPicker(c)
     for _, head in ipairs(heads) do
         local on = 0
         for _, row in ipairs(head.rows) do
-            local picked = D.db.picks[row.pick] and true or false
+            local picked = D.me.picks[row.pick] and true or false
             if picked then on = on + 1 row.tick:Show() else row.tick:Hide() end
             local n = counts[row.pick]
             row.counts = n

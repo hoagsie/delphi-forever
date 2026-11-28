@@ -325,5 +325,19 @@
  "the quest list is hidden. /delphi list brings it back.": "任务列表已隐藏。/delphi list 可将它找回。",
  "the quest list is shown. Right-click its heading for more.": "任务列表已显示。右键点击标题查看更多。",
  "Drag to change the width.": "拖动以调整宽度。",
- "Match the quest tracker's width": "与任务追踪器同宽"
+ "Match the quest tracker's width": "与任务追踪器同宽",
+ "Picks that would add the most quests here": "在这里能加入最多任务的选择",
+ "%d level holds more quests than you can do at full XP": "有 %d 个等级的任务多到无法以满额经验完成",
+ "%d levels hold more quests than you can do at full XP": "有 %d 个等级的任务多到无法以满额经验完成",
+ "could not find the game's low level quests setting:": "找不到游戏的低等级任务设置：",
+ "Overfull levels: %s": "任务过多的等级：%s",
+ "Some levels of your road hold more quests than you can do before you outgrow them. The game can keep marking the givers of quests far under your level, so you can still find them and do them, for less XP.": "你的旅途中有些等级的任务，多于你在超过它们之前能完成的数量。游戏可以继续标记远低于你等级的任务发布者，让你仍能找到并完成它们，只是经验较少。",
+ "Turn on the game's low level quests setting?": "要开启游戏的低等级任务设置吗？",
+ "Untick a pick to thin them out. Or click here, and the game will keep marking the givers of low level quests so you can still do them.": "取消勾选一项选择即可减少任务。或者点击这里，游戏会继续标记低等级任务的发布者，让你仍能完成它们。",
+ "You will outgrow some of their quests before you reach them. A quest more than five levels under you pays less, and Delphi leaves it off your road.": "在你到达之前，你会先超过这些等级的部分任务。比你低五级以上的任务经验较少，Delphi 会把它们从你的旅途中去掉。",
+ "the game's low level quests setting is already on.": "游戏的低等级任务设置已经开启。",
+ "the game's low level quests setting is now on: the givers of quests far under your level keep their marks. The minimap's tracking menu turns it off.": "游戏的低等级任务设置现已开启：远低于你等级的任务发布者会保留标记。可在小地图的追踪菜单中关闭。",
+ "%d of the %d quests of this level come too late on your road for full XP, or not at all": "此等级的任务中，有 %d 个（共 %d 个）在你的旅途上来得太晚，拿不到满额经验，或根本轮不到",
+ "No, and stop asking": "不用，别再问了",
+ "Yes, turn it on": "好，开启"
 }

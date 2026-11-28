@@ -280,7 +280,7 @@ function Stub.install()
     function _G.UnitGUID(unit)
         if unit == "npc" then return Stub.npc.guid end
         if Stub.units[unit] ~= nil then return Stub.units[unit] end        -- a creature whose nameplate is on screen
-        return "Player-1-00000001"
+        return Stub.player.guid or "Player-1-00000001"      -- a test sets guid to be another character
     end
     _G.C_NamePlate = { GetNamePlateForUnit = function(unit) return Stub.plates[unit] end }
     function _G.UnitName(unit) if unit == "npc" then return Stub.npc.name end return "Tester" end

@@ -51,11 +51,11 @@ end
 
 -- "Replay my picks from the beginning": every quest of the picks is laid out from the lowest level up, whatever the
 -- character's level, and XP is not tracked (a quest far below you pays next to nothing).
-local function replaying() return D.db ~= nil and D.db.replay == true end
+local function replaying() return D.me ~= nil and D.me.replay == true end
 
 -- The picks the player has switched on, each with the data keys it stands for: { { label, { [key] = true } }, ... }.
 function D.ActivePicks()
-    local out, data, picks = {}, D.data, D.db.picks
+    local out, data, picks = {}, D.data, D.me.picks
     for _, mood in ipairs(data.moods) do
         if picks[mood[1]] then out[#out + 1] = { mood[1], { [mood[2]] = true }, mood[3] } end
     end
@@ -149,7 +149,7 @@ function D.PickCounts(c)
     local byKey, on, counts = {}, {}, {}
     local function add(label, keys)
         counts[label] = { total = 0, new = 0, only = 0 }
-        on[label] = D.db.picks[label] and true or false
+        on[label] = D.me.picks[label] and true or false
         for _, key in ipairs(keys) do
             byKey[key] = byKey[key] or {}
             table.insert(byKey[key], label)
@@ -450,6 +450,10 @@ end
 -- PULL_MOST levels. Six levels under is where the game begins to pay less for a quest.
 local OVERDUE, PULL, PULL_MOST = 3, 0.5, 6
 
+-- A quest pays in full until the character is more than FULL_PAY levels above it. A level is overfull when at least
+-- OVERFULL of its quests cannot be done in time (see the end of D.Simulate).
+local FULL_PAY, OVERFULL = 5, 15
+
 function D.Simulate(items, c)
     local data = D.data
     local need, questRule, killRule, maps = data.need, data.questRule, data.killRule, data.maps
@@ -540,7 +544,9 @@ function D.Simulate(items, c)
                 for i = 2, #list do if list[i].lv < l then l = list[i].lv end end
                 low[map] = l
             end
-            local function pull(map) return math.min(PULL_MOST, math.max(0, level - low[map])) * PULL end
+            -- (A zone whose place is not known has no pull: with nothing to set the journey against, an old quest
+            -- there would always win, and such a zone may be one this character cannot reach at all.)
+            local function pull(map) return maps[map] and math.min(PULL_MOST, math.max(0, level - low[map])) * PULL or 0 end
             local function journey(map) return (not maps[map]) and 2 or (pos == nil and 0 or dist(pos, map) * 0.8) end
             local go, best
             if here ~= nil and areas[here] then
@@ -598,8 +604,83 @@ function D.Simulate(items, c)
     for _, q in ipairs(pool) do if q.at ~= nil then used[#used + 1] = q end end
     table.sort(used, function(a, b) return a.turn < b.turn end)
     counts[60] = #pool - #used
+
+    -- Levels that hold more quests than can be done. Enough picks, and a level has more quests than the XP it takes to
+    -- pass it: the character outgrows the rest before reaching them. A quest more than FULL_PAY levels under the
+    -- character pays less, and one that far under with no later step to wait for is let go. So, for the quests of each
+    -- level (class and mount quests aside, which are wanted however late): how many the road gets to too late for
+    -- full pay, or never gets to at all though the character passes them by. A level is overfull when that is at
+    -- least OVERFULL quests and at least a third of what it holds. Nothing is overfull while replaying: nothing is
+    -- outgrown then.
+    local of, short, over = {}, {}, {}
+    if not replay then
+        for _, q in ipairs(pool) do
+            if not q.kind then
+                if q.at ~= nil then
+                    of[q.lv] = (of[q.lv] or 0) + 1
+                    if q.at - q.lv > FULL_PAY then short[q.lv] = (short[q.lv] or 0) + 1 end
+                elseif level - q.lv > FULL_PAY then
+                    of[q.lv] = (of[q.lv] or 0) + 1
+                    short[q.lv] = (short[q.lv] or 0) + 1
+                end
+            end
+        end
+        for l = 1, 60 do
+            if (short[l] or 0) >= OVERFULL and short[l] * 3 >= of[l] then over[#over + 1] = l end
+        end
+    end
     return { counts = counts, pct = pct, dry = dry, complete = level >= 60 and #dry == 0, reached = level, legs = legs, used = used,
-        spare = #pool - #used, start = start, replay = replay }
+        spare = #pool - #used, start = start, replay = replay, over = over, short = short, of = of }
+end
+
+-- For one level of the bar: the picks that are off, by how many quests each would add there, most first. It is for
+-- filling a gap: the picks that matter are made, the road runs dry at some level, and the question is what else there
+-- is around it. "There" is judged as the road judges it: a quest the character could take at that level (old enough
+-- for it, not more than two levels above) that would still be worth the trip (not more than five under). A quest that
+-- a pick already on brings is not counted, nor one done, nor one this character cannot take.
+function D.PicksForLevel(c, level, most)
+    local data, done, log = D.data, D.CompletedSet(), D.LogSet()
+    local byKey, on, counts = {}, {}, {}
+    local function add(label, keys)
+        on[label] = D.me.picks[label] and true or false
+        for _, key in ipairs(keys) do
+            byKey[key] = byKey[key] or {}
+            table.insert(byKey[key], label)
+        end
+    end
+    for _, mood in ipairs(data.moods) do add(mood[1], { mood[2] }) end
+    for _, topic in ipairs(data.topics) do
+        for _, pick in ipairs(topic[2]) do add(pick[1], pick[2]) end
+    end
+    for id, q in pairs(data.quests) do
+        local lv = math.min(60, math.max(1, q.l))
+        local min = (q.m and q.m >= 1 and q.m <= lv) and q.m or math.max(1, lv - 3)
+        if min <= level and lv <= level + 2 and level - lv <= 5 and not done[id]
+            and sideOK(q.s, c) and raceOK(q, c) and classOK(q, c) and not closed(q, done, log) and not requiredKind(q, c) then
+            local keys = withJoined(q.g, q.jk)
+            if q.c then
+                local chain = data.chains[q.c]
+                keys = (chain and not chain.cls and not chain.skip and sideOK(chain.sd, c)) and withJoined(chain.k, chain.jk) or nil
+            end
+            if keys then
+                local matched, brought = {}, false
+                for _, key in ipairs(keys) do
+                    for _, label in ipairs(byKey[key] or {}) do
+                        matched[label] = true
+                        if on[label] then brought = true end
+                    end
+                end
+                if not brought then
+                    for label in pairs(matched) do counts[label] = (counts[label] or 0) + 1 end
+                end
+            end
+        end
+    end
+    local list = {}
+    for label, n in pairs(counts) do list[#list + 1] = { label, n } end
+    table.sort(list, function(a, b) if a[2] ~= b[2] then return a[2] > b[2] end return a[1] < b[1] end)
+    for i = #list, (most or 10) + 1, -1 do list[i] = nil end
+    return list
 end
 
 -- Levels written as ranges: {1,2,3,7} -> "1-3, 7".

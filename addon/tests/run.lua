@@ -8,6 +8,8 @@ local passed, failed = 0, {}
 local function test(name, fn)
     pcall(Stub.flush)        -- let the last test's timers run out; dropping them would leave the addon waiting on a refresh forever
     if DelphiFrame then DelphiFrame:Hide() end
+    if D.UI and D.UI.welcome then D.UI.welcome:Hide() end      -- a welcome one test brought up is not in the next one's way
+    if D.UI and D.UI.overfullPrompt then D.UI.overfullPrompt:Hide() end
     if D.ForgetMaps then D.ForgetMaps() end      -- where zones sit on the world map is remembered; each test starts fresh
     if D.ForgetProfessionIds then D.ForgetProfessionIds() end
     if D.UI and D.UI.ForgetQuestList then D.UI.ForgetQuestList() end
@@ -31,13 +33,13 @@ local function character(overrides)
     return D.Character()
 end
 local function pick(...)
-    DelphiDB.picks = {}
-    for _, label in ipairs({ ... }) do DelphiDB.picks[label] = true end
+    D.me.picks = {}
+    for _, label in ipairs({ ... }) do D.me.picks[label] = true end
 end
 local function allPicks()
-    DelphiDB.picks = {}
-    for _, mood in ipairs(REAL.moods) do DelphiDB.picks[mood[1]] = true end
-    for _, topic in ipairs(REAL.topics) do for _, p in ipairs(topic[2]) do DelphiDB.picks[p[1]] = true end end
+    D.me.picks = {}
+    for _, mood in ipairs(REAL.moods) do D.me.picks[mood[1]] = true end
+    for _, topic in ipairs(REAL.topics) do for _, p in ipairs(topic[2]) do D.me.picks[p[1]] = true end end
 end
 
 ---------------------------------------------------------------------------------------------------------------
@@ -156,15 +158,15 @@ end)
 -- Saved settings and what gets recorded
 ---------------------------------------------------------------------------------------------------------------
 test("first load sets defaults and keeps existing settings", function()
-    truthy(DelphiDB.picks["Mystery"], "default pick")
+    eq(next(D.me.picks), nil, "no picks to begin with: the choosing is the player's")
     eq(DelphiDB.countUnknownSide, true)
-    DelphiDB.picks = { ["Trolls"] = true }
+    D.me.picks = { ["Trolls"] = true }
     DelphiDB.countUnknownSide = false
     Stub.fire("ADDON_LOADED", "Delphi")
-    truthy(DelphiDB.picks["Trolls"] and not DelphiDB.picks["Mystery"], "picks kept")
+    truthy(D.me.picks["Trolls"] and not D.me.picks["Mystery"], "picks kept")
     eq(DelphiDB.countUnknownSide, false)
     Stub.fire("ADDON_LOADED", "SomeOtherAddon")
-    truthy(DelphiDB.picks["Trolls"], "another addon loading changes nothing")
+    truthy(D.me.picks["Trolls"], "another addon loading changes nothing")
 end)
 
 test("accepting a quest records who gave it and where", function()
@@ -554,7 +556,7 @@ test("replay from the beginning: every quest of the picks, whatever the level, a
         eq(D.PickCounts(c)["P"].total, 2)
         local ok, err = pcall(function()
             D.SetReplay(true)
-            eq(DelphiDB.replay, true)
+            eq(D.me.replay, true)
             eq(#Stub.trackingCalls, 1, "the game's low level quests setting is switched on, once")
             eq(Stub.trackingCalls[1][1], 2, "the right filter")
             eq(Stub.trackingCalls[1][2], true)
@@ -565,7 +567,7 @@ test("replay from the beginning: every quest of the picks, whatever the level, a
             truthy(view.replay, "and the view says XP is not being tracked")
             eq(D.PickCounts(D.Character())["P"].total, 4, "the counts cover them all")
             D.SetReplay(false)
-            eq(DelphiDB.replay, nil)
+            eq(D.me.replay, nil)
             eq(#Stub.trackingCalls, 2, "switched off again, because Delphi was what switched it on")
             eq(Stub.trackingCalls[2][2], false)
             -- a player who already had the setting on keeps it on
@@ -576,10 +578,10 @@ test("replay from the beginning: every quest of the picks, whatever the level, a
             -- and a game without the setting does not stop the replay
             Stub.noTracking = true
             D.SetReplay(true)
-            eq(DelphiDB.replay, true)
+            eq(D.me.replay, true)
             eq(#Stub.trackingCalls, 0)
         end)
-        DelphiDB.replay, DelphiDB.lowLevelByDelphi = nil, nil
+        D.me.replay, D.me.lowLevelByDelphi = nil, nil
         if not ok then error(err, 0) end
     end)
 end)
@@ -640,7 +642,7 @@ test("professions: the next tier and where to learn it", function()
         eq(#Stub.requestLog, 0, "none of it asked the server about a quest")
     end)
     REAL.professions = real
-    DelphiDB.professions, DelphiDB.toldTier = nil, nil
+    DelphiDB.professions, D.me.toldTier = nil, nil
     if not ok then error(err, 0) end
     truthy(real and real.Cooking and real.Cooking[2].t == "Expert", "the real data carries the table")
     local books = 0
@@ -785,7 +787,7 @@ test("the profession panel: groups, known recipes, and what a click does", funct
 end)
 
 test("Odysseys: picks saved under a name, loaded, reset, cleared and deleted", function()
-    DelphiDB.odysseys, DelphiDB.odyssey = nil, nil
+    DelphiDB.odysseys, D.me.odyssey = nil, nil
     local ok, err = pcall(function()
         pick("Mystery", "Titans")
         local names, current = D.Odysseys()
@@ -799,29 +801,29 @@ test("Odysseys: picks saved under a name, loaded, reset, cleared and deleted", f
         eq(current, "The Long Way")
         eq(D.OdysseyChanged(), false)
         -- the saved Odyssey is a copy: ticking more does not change it
-        DelphiDB.picks["Undead & plague"] = true
+        D.me.picks["Undead & plague"] = true
         eq(D.OdysseyChanged(), true, "the picks have moved on from what was saved")
         eq(DelphiDB.odysseys["The Long Way"].picks["Undead & plague"], nil)
         eq(D.OdysseyReset(), "The Long Way", "back to it as saved")
-        eq(DelphiDB.picks["Undead & plague"], nil)
-        truthy(DelphiDB.picks.Mystery and DelphiDB.picks.Titans)
+        eq(D.me.picks["Undead & plague"], nil)
+        truthy(D.me.picks.Mystery and D.me.picks.Titans)
         -- a second one, then switching between them by name, however it is typed
         pick("Undead & plague")
         D.OdysseySave("Plague Road")
         eq(#(D.Odysseys()), 2)
         eq(D.OdysseyLoad("the long way"), "The Long Way", "found without regard to capitals")
-        truthy(DelphiDB.picks.Mystery and not DelphiDB.picks["Undead & plague"])
+        truthy(D.me.picks.Mystery and not D.me.picks["Undead & plague"])
         eq(D.OdysseyLoad("no such"), nil)
-        truthy(DelphiDB.picks.Mystery, "a name that is not there changes nothing")
+        truthy(D.me.picks.Mystery, "a name that is not there changes nothing")
         -- clearing unticks everything and lets go of the name; what is saved stays
         D.ClearPicks()
-        eq(next(DelphiDB.picks), nil)
+        eq(next(D.me.picks), nil)
         eq(select(2, D.Odysseys()), nil)
         truthy(DelphiDB.odysseys["The Long Way"] and DelphiDB.odysseys["Plague Road"], "saved Odysseys are untouched by a clear")
         -- deleting the one in use leaves the picks as they are
         D.OdysseyLoad("Plague Road")
         eq(D.OdysseyDelete("plague road"), "Plague Road")
-        truthy(DelphiDB.picks["Undead & plague"], "the picks stay")
+        truthy(D.me.picks["Undead & plague"], "the picks stay")
         eq(select(2, D.Odysseys()), nil, "but they are no longer a named Odyssey")
         eq(#(D.Odysseys()), 1)
         -- the same by typing, with the name's capitals kept
@@ -829,18 +831,18 @@ test("Odysseys: picks saved under a name, loaded, reset, cleared and deleted", f
         SlashCmdList["DELPHI"]("odyssey save Second Wind")
         truthy(DelphiDB.odysseys["Second Wind"], "saved under the name as typed")
         SlashCmdList["DELPHI"]("odyssey load THE LONG WAY")
-        eq(DelphiDB.odyssey, "The Long Way")
+        eq(D.me.odyssey, "The Long Way")
         SlashCmdList["DELPHI"]("odyssey")
         local listed = table.concat(Stub.chat, "\n")
         truthy(listed:find("Second Wind", 1, true) and listed:find("The Long Way  (yours now)", 1, true), listed)
         SlashCmdList["DELPHI"]("odyssey clear")
-        eq(next(DelphiDB.picks), nil)
+        eq(next(D.me.picks), nil)
         -- the window, with the bar and its menu's owner in place
         D.UI.Open()
         D.OdysseySave("Shown")
         D.UI.Update()                                             -- the bar is drawn with the name without error
     end)
-    DelphiDB.odysseys, DelphiDB.odyssey = nil, nil
+    DelphiDB.odysseys, D.me.odyssey = nil, nil
     if not ok then error(err, 0) end
 end)
 
@@ -1049,7 +1051,7 @@ test("a story of unknown side that is a copy of one you finished is not offered"
         [3] = { l = 30, s = "U", v = 1, g = { 1 } }, [4] = { l = 10, s = "U", v = 2, g = { 1 } },
     }
     withData(quests, {}, function()
-        DelphiDB.picks = { P = true }
+        D.me.picks = { P = true }
         Stub.completed[1] = true
         local ids = journeyIds(character({ faction = "Horde", raceToken = "Orc" }))
         truthy(not ids[2], "same name, same level, side unknown: the other side's copy")
@@ -1319,6 +1321,7 @@ test("a game without the minimap list or the Options call still loads", function
     local ok, err = pcall(function()
         local fresh = Stub.load("Delphi")
         fresh.db = DelphiDB
+        fresh.Enter(true)
         fresh.UI.Register()
         fresh.UI.Toggle()
         truthy(fresh.UI.drawer == nil and fresh.UI.options == nil, "nothing was registered")
@@ -1379,7 +1382,8 @@ end)
 
 test("the picker: topics open and close, a click picks, and the count follows", function()
     D.UI.Open()
-    truthy(D.UI.pickerHeads[1].rows[1]:IsShown(), "Mood starts open: Mystery is a default pick")
+    eq(next(D.me.picks), nil)
+    truthy(D.UI.pickerHeads[1].rows[1]:IsShown(), "with no pick made yet, the first topic starts open: something to choose from")
     local closed
     for _, head in ipairs(D.UI.pickerHeads) do if not DelphiDB.open[head.title] then closed = head break end end
     truthy(closed and not closed.rows[1]:IsShown(), "a topic with no pick starts closed")
@@ -1388,12 +1392,12 @@ test("the picker: topics open and close, a click picks, and the count follows", 
     local row = closed.rows[1]
     local before = tonumber(DelphiFrame.count:GetText())
     row:Click()
-    truthy(DelphiDB.picks[row.pick], "a click on a pick switches it on")
+    truthy(D.me.picks[row.pick], "a click on a pick switches it on")
     truthy(row.tick:IsShown(), "and ticks it")
     truthy(closed.count:GetText():find("1"), "the topic shows how many are on")
     truthy(tonumber(DelphiFrame.count:GetText()) >= before, "the journey grows or stays")
     row:Click()
-    truthy(not DelphiDB.picks[row.pick] and not row.tick:IsShown(), "and off again")
+    truthy(not D.me.picks[row.pick] and not row.tick:IsShown(), "and off again")
     eq(closed.count:GetText(), "", "the count goes")
     closed:Click()
     truthy(not closed.rows[1]:IsShown(), "and the topic closes")
@@ -1504,16 +1508,16 @@ test("each pick shows what it would add, and overlap between picks is counted on
     local ok, err = pcall(function()
         Stub.completed[7] = true
         local c = character({ faction = "Horde", raceToken = "Orc", level = 10 })
-        DelphiDB.picks = {}
+        D.me.picks = {}
         local n = D.PickCounts(c)
         eq(n.Demons.total, 3) eq(n.Demons.new, 3)
         eq(n.Fel.total, 3) eq(n.Fel.new, 3)
-        DelphiDB.picks = { Demons = true }
+        D.me.picks = { Demons = true }
         n = D.PickCounts(c)
         eq(n.Fel.total, 3, "fel matches three quests ahead")
         eq(n.Fel.new, 1, "but two are demon quests already on the road: it adds one")
         eq(n.Demons.only, 3, "with fel off, demons alone brings its three")
-        DelphiDB.picks = { Demons = true, Fel = true }
+        D.me.picks = { Demons = true, Fel = true }
         n = D.PickCounts(c)
         eq(n.Demons.only, 1, "with both on, demons alone brings one")
         eq(n.Fel.only, 1, "and fel alone brings one")
@@ -1531,12 +1535,12 @@ test("on real data, what a pick adds matches the growth of the road's candidates
     truthy(n["Fel magic"].new <= 8 and n["Fel magic"].new < n["Fel magic"].total / 2, "but adds few: " .. n["Fel magic"].new)
     for label, count in pairs(n) do
         truthy(count.new <= count.total and count.only <= count.total, label)
-        if DelphiDB.picks[label] then eq(count.new, 0, label .. " is on") else eq(count.only, 0, label .. " is off") end
+        if D.me.picks[label] then eq(count.new, 0, label .. " is on") else eq(count.only, 0, label .. " is off") end
     end
     -- ticking a pick grows the set of stories ahead by exactly what it said it would add
     local function covered()
         local total, m = 0, D.PickCounts(c)
-        for label, count in pairs(m) do if DelphiDB.picks[label] then total = total + count.only end end
+        for label, count in pairs(m) do if D.me.picks[label] then total = total + count.only end end
         return total, m
     end
     local before = n["Demons & warlocks"].only
@@ -2214,6 +2218,316 @@ end)
 ---------------------------------------------------------------------------------------------------------------
 -- The quest list by the game's quest tracker
 ---------------------------------------------------------------------------------------------------------------
+---------------------------------------------------------------------------------------------------------------
+-- Whose journey it is
+---------------------------------------------------------------------------------------------------------------
+-- Log in as a character: the game's id for it, its level, and who it is.
+local function enter(guid, level, faction, race, class)
+    Stub.player.guid, Stub.player.level = guid, level
+    Stub.player.faction, Stub.player.raceToken, Stub.player.classToken = faction or "Horde", race or "Scourge", class or "WARLOCK"
+    Stub.fire("ADDON_LOADED", "Delphi")
+    Stub.fire("PLAYER_LOGIN")
+    Stub.flush()
+    D.roadStale = true
+end
+local function picked()
+    local labels = {}
+    for label, on in pairs(D.me.picks) do if on then labels[#labels + 1] = label end end
+    table.sort(labels)
+    return table.concat(labels, " + ")
+end
+
+test("picks belong to a character; a new character does not come into the world with another's journey", function()
+    local A, B, C = "Player-1-0000AAAA", "Player-1-0000BBBB", "Player-1-0000CCCC"
+    local mine, theirs = REAL.topics[1][2][1][1], REAL.topics[2][2][1][1]
+    -- An account from before picks were kept per character: one set for everyone, an Odyssey they came from, and what
+    -- one character had been told about its professions.
+    DelphiDB = { picks = { [mine] = true }, odyssey = "The Long Way", odysseys = { ["The Long Way"] = { picks = { [mine] = true }, saved = 1 } },
+        toldTier = { ["Cooking:Expert"] = true }, welcomed = true }
+    -- The character who was following them (well past its first levels) keeps them.
+    enter(A, 33)
+    eq(picked(), mine, "the character who was on that journey keeps its picks")
+    eq(D.me.odyssey, "The Long Way", "and the Odyssey they came from")
+    truthy(D.me.toldTier and D.me.toldTier["Cooking:Expert"], "and is not told again of a profession tier it knows about")
+    truthy(D.me.picks ~= DelphiDB.picks, "as a copy of its own")
+    eq(DelphiDB.picks[mine], true, "(the account's old picks are left in the file, for the next old character)")
+    -- A character just made starts with no picks, and not with another character's journey.
+    enter(B, 1, "Alliance", "Human", "PALADIN")
+    eq(picked(), "", "a new character starts with no picks")
+    eq(D.me.odyssey, nil, "with no Odyssey")
+    eq(D.me.toldTier, nil)
+    -- What one character picks is nothing to the other.
+    D.me.picks = { [theirs] = true }
+    enter(A, 33)
+    eq(picked(), mine, "the first character's picks are as it left them")
+    D.me.picks[theirs] = true
+    enter(B, 2, "Alliance", "Human", "PALADIN")
+    eq(picked(), theirs, "and so are the second's, across logins")
+    -- Replaying from the beginning is one character's choice too.
+    D.SetReplay(true)
+    eq(D.me.replay, true)
+    enter(A, 33)
+    eq(D.me.replay, nil, "one character replaying does not put another back at level 1")
+    enter(B, 2, "Alliance", "Human", "PALADIN")
+    eq(D.me.replay, true)
+    D.SetReplay(false)
+    -- An older character met for the first time takes the account's old picks too: it was following them.
+    enter(C, 20, "Horde", "Orc", "WARRIOR")
+    eq(picked(), mine, "an older character met for the first time takes the old picks")
+    D.me.picks = {}
+    enter(A, 33)
+    truthy(picked():find(mine, 1, true), "as its own copy: clearing them there clears nothing here")
+    -- On an account with no old picks, every character starts with none, whatever its level.
+    DelphiDB = nil
+    enter(A, 40)
+    eq(picked(), "")
+    -- If the game does not yet say who the character is when the saved data loads, nothing is decided until login.
+    DelphiDB = { picks = { [mine] = true } }
+    Stub.player.guid, Stub.player.level = Stub.SECRET, 33
+    Stub.fire("ADDON_LOADED", "Delphi")
+    truthy(D.me and D.me.picks, "there are picks to read meanwhile")
+    eq(next(DelphiDB.chars), nil, "kept under no name")
+    Stub.player.guid = A
+    Stub.fire("PLAYER_LOGIN")
+    Stub.flush()
+    eq(picked(), mine, "and at login the character is met properly")
+end)
+
+test("Odysseys belong to the account, and the same Odyssey gives each character its own road", function()
+    local function has(list, value) for _, v in ipairs(list) do if v == value then return true end end return false end
+    local WHO = { { "Player-1-0000AAAA", "Horde", "Scourge", "WARLOCK" }, { "Player-1-0000BBBB", "Alliance", "Human", "PALADIN" },
+        { "Player-1-0000CCCC", "Horde", "Orc", "WARRIOR" } }
+    DelphiDB = { welcomed = true }
+    -- The first character makes an Odyssey of its picks.
+    enter(WHO[1][1], 1, WHO[1][2], WHO[1][3], WHO[1][4])
+    pick("Mystery", "Undead & plague", REAL.topics[1][2][1][1])
+    SlashCmdList["DELPHI"]("odyssey save One For All")
+    local roads = {}
+    for i, who in ipairs(WHO) do
+        enter(who[1], 1, who[2], who[3], who[4])
+        if i > 1 then
+            local names, current = D.Odysseys()
+            truthy(has(names, "One For All") and current == nil, "another character sees the Odyssey, and is not on it until it says so")
+            SlashCmdList["DELPHI"]("odyssey load One For All")
+        end
+        eq(D.me.odyssey, "One For All")
+        local c = D.Character()
+        local view = D.Simulate(D.Journey(c), c)
+        truthy(#view.used > 300, who[3] .. " " .. who[4] .. " has a road")
+        local set, classQuests = {}, 0
+        for _, item in ipairs(view.used) do
+            local q = REAL.quests[item.id]
+            set[item.id] = true
+            truthy(not ((q.s == "A" or q.s == "H") and q.s ~= c.sideCode), "no quest of the other side: " .. item.id)
+            truthy(not q.r or has(q.r, c.race) or has(q.r, c.raceBase), "no quest kept for another race: " .. item.id)
+            truthy(not q.cl or has(q.cl, c.class), "no quest kept for another class: " .. item.id)
+            truthy(not q.rc or q.rc == c.class, "no other class's own quest: " .. item.id)
+            if item.kind == "Class" then classQuests = classQuests + 1 end
+        end
+        truthy(classQuests > 0, who[4] .. " has its own class quests on the road")
+        roads[i] = { set = set, n = #view.used, picks = picked() }
+    end
+    eq(roads[2].picks, roads[1].picks, "the same picks on each")
+    eq(roads[3].picks, roads[1].picks)
+    local function shared(a, b)
+        local both, sided = 0, 0
+        for id in pairs(a.set) do
+            if b.set[id] then
+                both = both + 1
+                local side = REAL.quests[id].s
+                if side == "A" or side == "H" then sided = sided + 1 end
+            end
+        end
+        return both, sided
+    end
+    local both, sided = shared(roads[1], roads[2])
+    truthy(both < roads[1].n / 2 and both < roads[2].n / 2, "Horde and Alliance share less than half a road: " .. both)
+    eq(sided, 0, "and what they share is open to both sides")
+    both = shared(roads[1], roads[3])
+    truthy(both > roads[1].n / 2 and both < roads[1].n and both < roads[3].n, "two of one side share most of a road and not all of it: " .. both)
+    -- Deleting the Odyssey on one character leaves the others' picks as they are, and they are simply on no Odyssey.
+    SlashCmdList["DELPHI"]("odyssey delete One For All")
+    enter(WHO[1][1], 1, WHO[1][2], WHO[1][3], WHO[1][4])
+    local _, current = D.Odysseys()
+    eq(current, nil, "deleted elsewhere: this character is on no Odyssey")
+    eq(picked(), roads[1].picks, "and its picks stay")
+end)
+
+test("pointing at a level of the bar lists the picks that would add the most quests there", function()
+    DelphiDB.welcomed = true
+    character({ faction = "Alliance", raceToken = "Human", classToken = "WARRIOR", level = 20 })
+    pick("Mystery")
+    local c = D.Character()
+    local more = D.PicksForLevel(c, 30, 10)
+    truthy(#more > 0 and #more <= 10, "up to ten picks")
+    for i, entry in ipairs(more) do
+        truthy(entry[1] ~= "Mystery", "a pick that is on is not offered")
+        truthy(entry[2] > 0 and (i == 1 or entry[2] <= more[i - 1][2]), "most quests first")
+    end
+    eq(#D.PicksForLevel(c, 30, 3), 3, "as many as asked for")
+    -- what the count means: ticking the pick adds that many quests the character could take at that level
+    local first, n = more[1][1], more[1][2]
+    local function around(level)
+        local count = 0
+        for _, item in ipairs(D.Journey(D.Character())) do
+            local min = (item.min and item.min >= 1 and item.min <= item.lv) and item.min or math.max(1, item.lv - 3)
+            if not item.kind and min <= level and item.lv <= level + 2 and level - item.lv <= 5 then count = count + 1 end
+        end
+        return count
+    end
+    local before = around(30)
+    D.me.picks[first] = true
+    eq(around(30) - before, n, "ticking the first adds as many quests around that level as it said")
+    for _, entry in ipairs(D.PicksForLevel(c, 30, 10)) do truthy(entry[1] ~= first, "and then it is no longer offered") end
+    D.me.picks[first] = nil
+    -- in the window: under the level's own lines
+    Stub.fire("PLAYER_LOGIN")
+    Stub.flush()
+    SlashCmdList["DELPHI"]("")
+    Stub.flush()
+    -- (the cells of this window: a test further up loads a second copy of the addon, with a bar of its own)
+    local function cellFor(level)
+        for _, frame in ipairs(Stub.frames) do
+            local bar = rawget(frame, "_parent")
+            if frame.level == level and frame.fill and bar and rawget(bar, "_parent") == DelphiFrame then return frame end
+        end
+    end
+    local cell = cellFor(30)
+    truthy(cell, "the bar has a cell for level 30")
+    cell._scripts.OnEnter(cell)
+    local tip = table.concat(Stub.tooltip, " / ")
+    truthy(tip:find("Picks that would add the most quests here", 1, true), "the tooltip lists them: " .. tip)
+    truthy(tip:find(first .. " | " .. n, 1, true), "the first with its count")
+    -- a level already behind the character says only what was done there
+    cell = cellFor(5)
+    cell._scripts.OnEnter(cell)
+    truthy(not table.concat(Stub.tooltip, " / "):find("Picks that would add", 1, true), "nothing is offered for a level already passed")
+    -- with every pick on there is nothing left to offer
+    allPicks()
+    eq(#D.PicksForLevel(c, 30, 10), 0)
+    DelphiFrame:Hide()
+end)
+
+test("the road: a level with more quests than can be done at full XP is overfull", function()
+    -- Twenty-four quests of level 10, each worth several levels, for a character of level 10. The first is done at its
+    -- own level; it carries the character past the rest, which are done later, for less, or never.
+    local function many(n, xp, kind)
+        local quests = {}
+        for i = 1, n do quests[i] = { id = i, lv = 10, min = 8, xp = xp, map = 1, kind = kind, series = kind and -i or nil } end
+        return quests
+    end
+    local view = simulate(tiny(many(24, 1000000)), 10)
+    eq(#view.over, 1, "one level is overfull")
+    eq(view.over[1], 10)
+    eq(view.of[10], 24, "of the twenty-four quests of that level")
+    eq(view.short[10], 23, "all but the first are done too late for full pay, or never")
+    -- The same quests, each worth very little: the character does not outgrow them, and nothing is overfull.
+    view = simulate(tiny(many(24, 10)), 10)
+    eq(#view.over, 0, "quests that do not carry the character past them crowd nothing")
+    -- A handful too many is not overfull: it takes fifteen, and a third of the level.
+    view = simulate(tiny(many(12, 1000000)), 10)
+    eq(#view.over, 0, "a few late quests are not a warning")
+    -- Class quests are wanted however late, and are not counted.
+    view = simulate(tiny(many(24, 1000000, "Class")), 10)
+    eq(#view.over, 0, "class quests do not make a level overfull")
+    -- Replaying from the beginning, nothing is outgrown.
+    D.me.replay = true
+    view = simulate(tiny(many(24, 1000000)), 10)
+    D.me.replay = nil
+    eq(#view.over, 0, "nothing is overfull while replaying")
+end)
+
+test("an overfull road says so, marks the levels, and offers the game's low level quests setting", function()
+    DelphiDB.welcomed = true
+    character({ faction = "Alliance", raceToken = "Human", classToken = "WARRIOR", level = 1 })
+    allPicks()
+    Stub.fire("PLAYER_LOGIN")
+    Stub.flush()
+    SlashCmdList["DELPHI"]("")
+    Stub.flush()
+    local function cellFor(level)
+        for _, frame in ipairs(Stub.frames) do
+            local bar = rawget(frame, "_parent")
+            if frame.level == level and frame.fill and bar and rawget(bar, "_parent") == DelphiFrame then return frame end
+        end
+    end
+    local over = D.roadView.over
+    truthy(#over > 3, "every pick at once crowds several levels: " .. #over)
+    truthy(DelphiFrame.over:IsShown() and not DelphiFrame.legend:IsShown(), "the window says so, where the legend was")
+    eq(DelphiFrame.over.text:GetText(), #over .. " levels hold more quests than you can do at full XP")
+    local crowded, calm = {}, nil
+    for _, level in ipairs(over) do crowded[level] = true end
+    for level = 59, 1, -1 do if not crowded[level] then calm = level end end
+    truthy(cellFor(over[1]).over:IsShown(), "an overfull level wears a cap")
+    truthy(not cellFor(calm).over:IsShown(), "and a level that is not, does not")
+    local cell = cellFor(over[1])
+    cell._scripts.OnEnter(cell)
+    local n, of = D.roadView.short[over[1]], D.roadView.of[over[1]]
+    truthy(table.concat(Stub.tooltip, " / "):find(n .. " of the " .. of .. " quests of this level come too late on your road for full XP, or not at all", 1, true),
+        "its tooltip says how many of that level's own quests")
+    truthy(n >= 15 and n * 3 >= of, "at least fifteen, and a third of the level")
+    -- pointing at the line says which levels, why, and what can be done
+    DelphiFrame.over._scripts.OnEnter(DelphiFrame.over)
+    local tip = table.concat(Stub.tooltip, " / ")
+    truthy(tip:find("Overfull levels: " .. D.Ranges(over), 1, true), "which levels: " .. tip)
+    truthy(tip:find("Untick a pick to thin them out", 1, true) and tip:find("low level quests", 1, true), "and what can be done")
+
+    -- The offer comes up by itself, over the window: yes, or no and stop asking. Nothing is changed for the asking.
+    local prompt = D.UI.overfullPrompt      -- (not by its global name: the second copy of the addon another test loads makes one too)
+    truthy(prompt and prompt:IsShown(), "the offer is put to the player without being looked for")
+    eq(prompt._parent, DelphiFrame, "over Delphi's own window")
+    eq(prompt.title:GetText(), "Overfull levels: " .. D.Ranges(over))
+    truthy(prompt.body:GetText():find("for less XP", 1, true) and prompt.ask:GetText():find("low level quests setting", 1, true), "it says what it means")
+    eq(prompt.yes:GetText(), "Yes, turn it on")
+    eq(prompt.no:GetText(), "No, and stop asking")
+    eq(#Stub.trackingCalls, 0, "and the game's setting is as it was")
+    -- no, and stop asking: it goes, and does not come back by itself, on this character or another
+    prompt.no:Click()
+    truthy(not prompt:IsShown() and DelphiDB.noLowLevelOffer == true, "a no is remembered")
+    D.roadStale = true
+    D.UI.Update()
+    truthy(not prompt:IsShown(), "it does not come back as the road is drawn again")
+    truthy(DelphiFrame.over:IsShown(), "the line under the bar still says the road is overfull")
+    -- the line brings it back when the player asks
+    Stub.chat = {}
+    DelphiFrame.over:Click()
+    truthy(prompt:IsShown(), "a click on the line is the player asking")
+    prompt.yes:Click()
+    truthy(not prompt:IsShown(), "a yes closes it")
+    eq(#Stub.trackingCalls, 1, "and the setting is switched on")
+    truthy(Stub.trackingCalls[1][1] == 2 and Stub.trackingCalls[1][2] == true and not Stub.lowLevelHidden, "the game's low level quests setting")
+    truthy(Stub.chat[#Stub.chat]:find("is now on", 1, true), "and chat says so")
+    eq(D.me.lowLevelByDelphi, nil, "it is the player's setting now: turning replay off later will not switch it off")
+    -- with the setting on there is nothing to offer
+    DelphiDB.noLowLevelOffer = nil
+    D.roadStale = true
+    D.UI.Update()
+    truthy(not prompt:IsShown(), "not offered when it is on already")
+    DelphiFrame.over:Click()
+    truthy(not prompt:IsShown() and Stub.chat[#Stub.chat]:find("already on", 1, true), "a click then says it is on")
+    eq(#Stub.trackingCalls, 1)
+    -- a game with no such setting: nothing to offer; a click says so, and how to do it by hand
+    Stub.noTracking = true
+    DelphiFrame.over:Click()
+    truthy(not prompt:IsShown() and Stub.chat[#Stub.chat]:find("could not find the game's low level quests setting", 1, true))
+    Stub.noTracking = false
+    -- with the setting off again and no "stop asking", it is offered; and it goes when the road is no longer overfull
+    Stub.lowLevelHidden = true
+    D.roadStale = true
+    D.UI.Update()
+    truthy(prompt:IsShown(), "offered again once the setting is off and nobody said stop")
+
+    -- a road of two picks is not overfull: the legend is back and no level wears a cap
+    pick("Mystery", "Undead & plague")
+    D.roadStale = true
+    D.UI.Update()
+    eq(#D.roadView.over, 0)
+    truthy(DelphiFrame.legend:IsShown() and not DelphiFrame.over:IsShown(), "no warning, and the legend is back")
+    truthy(not cellFor(over[1]).over:IsShown(), "no cap")
+    truthy(not prompt:IsShown(), "and the offer goes with the reason for it")
+    DelphiFrame:Hide()
+end)
+
 test("the road: an overdue quest next door comes before the quests at hand; one across the sea waits", function()
     -- Level 33, standing in zone 1 with two quests of that level. Zone 2 is next door, zone 3 across the sea; each
     -- holds an old step (27) of a story whose next step (33) is still wanted.

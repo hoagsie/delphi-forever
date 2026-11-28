@@ -325,5 +325,19 @@
  "the quest list is hidden. /delphi list brings it back.": "la liste de quêtes est masquée. /delphi list la ramène.",
  "the quest list is shown. Right-click its heading for more.": "la liste de quêtes est affichée. Clic droit sur son titre pour en savoir plus.",
  "Drag to change the width.": "Faites glisser pour changer la largeur.",
- "Match the quest tracker's width": "Reprendre la largeur du suivi d'objectifs"
+ "Match the quest tracker's width": "Reprendre la largeur du suivi d'objectifs",
+ "Picks that would add the most quests here": "Les choix qui ajouteraient le plus de quêtes ici",
+ "%d level holds more quests than you can do at full XP": "%d niveau contient plus de quêtes que vous ne pouvez en faire avec toute l'XP",
+ "%d levels hold more quests than you can do at full XP": "%d niveaux contiennent plus de quêtes que vous ne pouvez en faire avec toute l'XP",
+ "could not find the game's low level quests setting:": "n'a pas trouvé le réglage du jeu pour les quêtes de bas niveau :",
+ "Overfull levels: %s": "Niveaux surchargés : %s",
+ "Some levels of your road hold more quests than you can do before you outgrow them. The game can keep marking the givers of quests far under your level, so you can still find them and do them, for less XP.": "Certains niveaux de votre route contiennent plus de quêtes que vous ne pouvez en faire avant de les dépasser. Le jeu peut continuer à marquer les donneurs de quêtes très inférieures à votre niveau, pour que vous puissiez encore les trouver et les faire, pour moins d'XP.",
+ "Turn on the game's low level quests setting?": "Activer le réglage du jeu pour les quêtes de bas niveau ?",
+ "Untick a pick to thin them out. Or click here, and the game will keep marking the givers of low level quests so you can still do them.": "Décochez un choix pour les alléger. Ou cliquez ici, et le jeu continuera à marquer les donneurs de quêtes de bas niveau pour que vous puissiez encore les faire.",
+ "You will outgrow some of their quests before you reach them. A quest more than five levels under you pays less, and Delphi leaves it off your road.": "Vous dépasserez certaines de leurs quêtes avant de les atteindre. Une quête de plus de cinq niveaux sous vous rapporte moins d'XP, et Delphi la laisse hors de votre route.",
+ "the game's low level quests setting is already on.": "le réglage du jeu pour les quêtes de bas niveau est déjà activé.",
+ "the game's low level quests setting is now on: the givers of quests far under your level keep their marks. The minimap's tracking menu turns it off.": "le réglage du jeu pour les quêtes de bas niveau est activé : les donneurs de quêtes très inférieures à votre niveau gardent leurs marqueurs. Le menu de pistage de la minicarte le désactive.",
+ "%d of the %d quests of this level come too late on your road for full XP, or not at all": "%d des %d quêtes de ce niveau arrivent trop tard sur votre route pour toute l'XP, ou pas du tout",
+ "No, and stop asking": "Non, et ne plus demander",
+ "Yes, turn it on": "Oui, l'activer"
 }

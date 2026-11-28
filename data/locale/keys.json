@@ -11,10 +11,19 @@
  "%d gold": [
   "Core.lua"
  ],
+ "%d level holds more quests than you can do at full XP": [
+  "UI.lua"
+ ],
+ "%d levels hold more quests than you can do at full XP": [
+  "UI.lua"
+ ],
  "%d more on your list come from the same place.": [
   "Professions.lua"
  ],
  "%d more waiting at 60": [
+  "UI.lua"
+ ],
+ "%d of the %d quests of this level come too late on your road for full XP, or not at all": [
   "UI.lua"
  ],
  "%d of them your other picks bring too.": [
@@ -254,7 +263,8 @@
   "UI.lua"
  ],
  "Delphi's options": [
-  "UI.lua"
+  "UI.lua",
+  "QuestList.lua"
  ],
  "Delphi's options are in the game's Options, under AddOns.": [
   "UI.lua"
@@ -276,6 +286,9 @@
  ],
  "DialogueUI's quest list is not built the way Delphi knows (%s). Nothing of it is touched; your journey's quests are named beside its window instead.": [
   "UI.lua"
+ ],
+ "Drag to change the width.": [
+  "QuestList.lua"
  ],
  "Drag to move. Drop it under the quest tracker to snap it there.": [
   "QuestList.lua"
@@ -411,6 +424,9 @@
  "Map %d": [
   "Map.lua"
  ],
+ "Match the quest tracker's width": [
+  "QuestList.lua"
+ ],
  "Mood (overall)": [
   "Picker.lua"
  ],
@@ -450,6 +466,9 @@
  ],
  "No professions found. If a heading in your skills window is folded shut, open it once.": [
   "Professions.lua"
+ ],
+ "No, and stop asking": [
+  "UI.lua"
  ],
  "North": [
   "Core.lua"
@@ -491,6 +510,9 @@
  "Open your %s window once so Delphi can see what you already know.": [
   "Professions.lua"
  ],
+ "Overfull levels: %s": [
+  "UI.lua"
+ ],
  "Pick the kind of journey you want. Delphi shows whether it reaches 60 and where to go next.": [
   "UI.lua"
  ],
@@ -499,6 +521,9 @@
  ],
  "Pick-up spot not on record; marked in its zone": [
   "Map.lua"
+ ],
+ "Picks that would add the most quests here": [
+  "UI.lua"
  ],
  "Pirates & the sea": [
   "the data"
@@ -595,6 +620,9 @@
  ],
  "Sold by a vendor": [
   "Professions.lua"
+ ],
+ "Some levels of your road hold more quests than you can do before you outgrow them. The game can keep marking the givers of quests far under your level, so you can still find them and do them, for less XP.": [
+  "UI.lua"
  ],
  "Some stories lead straight into another: hand in the last quest of one and the game offers the first of the next.": [
   "UI.lua"
@@ -699,6 +727,9 @@
  "Trolls": [
   "the data"
  ],
+ "Turn on the game's low level quests setting?": [
+  "UI.lua"
+ ],
  "Turns on the game's own low level quests setting, so those quest givers show their marks, and stops tracking XP.": [
   "UI.lua"
  ],
@@ -719,6 +750,9 @@
  ],
  "Undead & plague": [
   "the data"
+ ],
+ "Untick a pick to thin them out. Or click here, and the game will keep marking the givers of low level quests so you can still do them.": [
+  "UI.lua"
  ],
  "Untick it to come back to your own level; the game's setting goes back as it was.": [
   "UI.lua"
@@ -759,8 +793,14 @@
  "Wildkin": [
   "the data"
  ],
+ "Yes, turn it on": [
+  "UI.lua"
+ ],
  "You know": [
   "Professions.lua"
+ ],
+ "You will outgrow some of their quests before you reach them. A quest more than five levels under you pays less, and Delphi leaves it off your road.": [
+  "UI.lua"
  ],
  "Your picks, kept under a name. Click to save them, load another, go back to how this one was saved, or clear every pick.": [
   "UI.lua"
@@ -831,6 +871,9 @@
  ],
  "could not build the window: %s": [
   "UI.lua"
+ ],
+ "could not find the game's low level quests setting:": [
+  "Core.lua"
  ],
  "could not show the aside: %s": [
   "Core.lua"
@@ -946,6 +989,12 @@
  ],
  "the game's Options cannot be opened in the middle of a fight. Try again in a moment.": [
   "UI.lua"
+ ],
+ "the game's low level quests setting is already on.": [
+  "Core.lua"
+ ],
+ "the game's low level quests setting is now on: the givers of quests far under your level keep their marks. The minimap's tracking menu turns it off.": [
+  "Core.lua"
  ],
  "the quest giver": [
   "Core.lua"

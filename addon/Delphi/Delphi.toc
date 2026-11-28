@@ -1,7 +1,7 @@
 ## Interface: 16001
 ## Title: Delphi
 ## Notes: Choose your own journey to 60. Pick the kinds of stories you want; Delphi lays out the quests, shows whether they are enough, and points you to where each begins. It only advises: it never accepts or hands in a quest for you.
-## Version: 0.1.1
+## Version: 0.1.2
 ## Author: hoagsie
 ## Category: Quests
 ## Category-deDE: Quests

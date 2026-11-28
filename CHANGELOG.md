@@ -1,5 +1,20 @@
 # Changes
 
+## 0.1.2 (2026-11-28)
+
+- Fixed: picks were kept once for the whole account, so a new character started with another character's journey.
+  They are now kept for each character. Odysseys stay with the account, so any character can load one. A character
+  past level 5 keeps the picks it had; a newer one starts with none.
+- Fixed: 206 quests the game files under a class's own category had no class limit on record, and could be offered to
+  other classes as steps of a story.
+- Delphi no longer starts with two picks made for you. A character starts with none.
+- Replaying from the beginning is now one character's choice, not the account's.
+- Overfull levels: when your picks bring more quests of a level than you can do before you outgrow them, the bar
+  marks that level and the window says so, with an offer to turn on the game's low level quests setting so their
+  givers stay marked.
+- Point at a level on the bar to see which picks you have not made would add the most quests around it: a way to fill
+  a gap in a road that does not quite reach 60.
+
 ## 0.1.1 (2026-11-28)
 
 - A quest list under the game's quest tracker: the next quests on your journey, with a click to mark where one starts.

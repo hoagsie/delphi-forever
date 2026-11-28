@@ -325,5 +325,19 @@
  "the quest list is hidden. /delphi list brings it back.": "퀘스트 목록을 숨겼습니다. 다시 표시하려면 /delphi list 를 입력하세요.",
  "the quest list is shown. Right-click its heading for more.": "퀘스트 목록을 표시했습니다. 제목을 우클릭하면 더 많은 설정이 나옵니다.",
  "Drag to change the width.": "끌어서 너비를 바꿉니다.",
- "Match the quest tracker's width": "퀘스트 추적기 너비에 맞추기"
+ "Match the quest tracker's width": "퀘스트 추적기 너비에 맞추기",
+ "Picks that would add the most quests here": "여기에 퀘스트를 가장 많이 추가하는 선택",
+ "%d level holds more quests than you can do at full XP": "퀘스트가 최대 경험치로 소화할 수 있는 양보다 많은 레벨: %d개",
+ "%d levels hold more quests than you can do at full XP": "퀘스트가 최대 경험치로 소화할 수 있는 양보다 많은 레벨: %d개",
+ "could not find the game's low level quests setting:": "게임의 낮은 레벨 퀘스트 표시 설정을 찾을 수 없습니다:",
+ "Overfull levels: %s": "퀘스트가 넘치는 레벨: %s",
+ "Some levels of your road hold more quests than you can do before you outgrow them. The game can keep marking the givers of quests far under your level, so you can still find them and do them, for less XP.": "여정의 일부 레벨에는 레벨이 앞질러 버리기 전에 다 할 수 없을 만큼 퀘스트가 많습니다. 게임이 레벨보다 한참 낮은 퀘스트의 제공자에게 계속 표시를 해 주면, 경험치는 줄더라도 그 퀘스트를 찾아 진행할 수 있습니다.",
+ "Turn on the game's low level quests setting?": "게임의 낮은 레벨 퀘스트 표시 설정을 켤까요?",
+ "Untick a pick to thin them out. Or click here, and the game will keep marking the givers of low level quests so you can still do them.": "선택을 해제하면 줄일 수 있습니다. 또는 여기를 클릭하면 게임이 낮은 레벨 퀘스트 제공자에게 계속 표시를 해 주어 그 퀘스트를 진행할 수 있습니다.",
+ "You will outgrow some of their quests before you reach them. A quest more than five levels under you pays less, and Delphi leaves it off your road.": "해당 레벨의 일부 퀘스트는 도달하기 전에 레벨이 앞서게 됩니다. 내 레벨보다 5레벨을 넘게 낮은 퀘스트는 경험치가 줄어들며, Delphi는 그런 퀘스트를 여정에서 제외합니다.",
+ "the game's low level quests setting is already on.": "게임의 낮은 레벨 퀘스트 표시 설정은 이미 켜져 있습니다.",
+ "the game's low level quests setting is now on: the givers of quests far under your level keep their marks. The minimap's tracking menu turns it off.": "게임의 낮은 레벨 퀘스트 표시 설정이 켜졌습니다. 내 레벨보다 한참 낮은 퀘스트 제공자에게도 표시가 유지됩니다. 미니맵의 추적 메뉴에서 끌 수 있습니다.",
+ "%d of the %d quests of this level come too late on your road for full XP, or not at all": "이 레벨 퀘스트 중 너무 늦거나 여정에 오르지 못하는 수: %d / %d",
+ "No, and stop asking": "아니요, 다시 묻지 않기",
+ "Yes, turn it on": "예, 켜기"
 }

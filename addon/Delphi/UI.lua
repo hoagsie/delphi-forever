@@ -11,6 +11,7 @@ UI.FULL = { 0.44, 0.83, 0.53 }
 UI.EMPTY = { 0.10, 0.11, 0.13 }
 UI.SIDE_COLOR = { Alliance = { 0.31, 0.56, 0.91 }, Horde = { 0.86, 0.29, 0.24 } }
 local BRASS, FULL, EMPTY, SIDE_COLOR = UI.BRASS, UI.FULL, UI.EMPTY, UI.SIDE_COLOR
+local OVER = { 1, 0.54, 0.24 }            -- a level holding more quests than can be done: orange, and always at the top of its cell
 local LOGO = { Alliance = "Interface\\Timer\\Alliance-Logo", Horde = "Interface\\Timer\\Horde-Logo" }
 local GLOW = "Interface\\Glues\\Models\\UI_Alliance\\GlowWhite32"         -- a soft round glow; tinted to the side's colour
 local SHADE = { 0, 0.24, 0.46, 0.72, 1 }
@@ -425,6 +426,13 @@ local function BuildMain()
         cell.here:SetSize(CELL_W, 2)
         cell.here:SetColorTexture(1, 1, 1, 1)
         cell.here:Hide()
+        -- A cap across the top of the cell: this level holds more quests than can be done at full XP. (The green strip
+        -- is at the bottom; the two are told apart by where they are as much as by colour.)
+        cell.over = cell:CreateTexture(nil, "OVERLAY")
+        cell.over:SetPoint("TOPLEFT", cell, "TOPLEFT", 0, 0)
+        cell.over:SetSize(CELL_W, 3)
+        cell.over:SetColorTexture(OVER[1], OVER[2], OVER[3], 1)
+        cell.over:Hide()
         cell.level = level
         cell:EnableMouse(true)
         cell:SetScript("OnEnter", function(self)
@@ -436,8 +444,21 @@ local function BuildMain()
                 GameTooltip:AddLine((n == 1 and L["%d quest still waiting"] or L["%d quests still waiting"]):format(n), 1, 1, 1)
             else
                 GameTooltip:AddLine((n == 1 and L["%d quest done here"] or L["%d quests done here"]):format(n), 1, 1, 1)
+                if self.over:IsShown() then
+                    -- Not the same count as the line above: that one is every quest done while the character is this level,
+                    -- whatever the quest's own level. This is about the quests whose own level this is.
+                    GameTooltip:AddLine(L["%d of the %d quests of this level come too late on your road for full XP, or not at all"]:format(
+                        view.short[self.level] or 0, view.of[self.level] or 0), OVER[1], OVER[2], OVER[3], true)
+                end
                 if self.level >= view.start then
                     GameTooltip:AddLine(L["%d%% of the XP it needs"]:format(math.floor((view.pct[self.level] or 0) * 100 + 0.5)), 1, 1, 1)
+                    -- What else there is around this level: the picks that are off, by how many quests each would add.
+                    local more = D.PicksForLevel(D.Character(), self.level, 10)
+                    if #more > 0 then
+                        GameTooltip:AddLine(" ")
+                        GameTooltip:AddLine(L["Picks that would add the most quests here"], BRASS[1], BRASS[2], BRASS[3])
+                        for _, pick in ipairs(more) do GameTooltip:AddDoubleLine(L[pick[1]], pick[2], 1, 1, 1, 1, 1, 1) end
+                    end
                 end
             end
             GameTooltip:Show()
@@ -473,6 +494,28 @@ local function BuildMain()
     main.verdict = Text(main, "GameFontNormal", "TOPLEFT", RIGHT_X, -160)
     main.legend = Text(main, "GameFontDisableSmall", "TOPRIGHT", -16, -162, "RIGHT")
     main.legend:SetText(L["brighter: more quests   |cff70d487green|r: enough XP for the level"])
+    -- In the legend's place when the road is overfull: a line saying so, which can be pointed at for why and clicked
+    -- for the offer (keep the givers of outgrown quests marked).
+    main.over = CreateFrame("Button", nil, main)
+    main.over:SetSize(400, 16)
+    main.over:SetPoint("TOPRIGHT", main, "TOPRIGHT", -16, -159)
+    main.over.text = main.over:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    main.over.text:SetPoint("RIGHT", main.over, "RIGHT", 0, 0)
+    main.over.text:SetJustifyH("RIGHT")
+    main.over.text:SetTextColor(OVER[1], OVER[2], OVER[3])
+    main.over:SetScript("OnEnter", function(self)
+        if not view or not view.over or #view.over == 0 then return end
+        GameTooltip:SetOwner(self, "ANCHOR_TOP")
+        GameTooltip:SetText(L["Overfull levels: %s"]:format(D.Ranges(view.over)))
+        GameTooltip:AddLine(L["You will outgrow some of their quests before you reach them. A quest more than five levels under you pays less, and Delphi leaves it off your road."],    -- luacheck: ignore 631
+            1, 1, 1, true)
+        GameTooltip:AddLine(L["Untick a pick to thin them out. Or click here, and the game will keep marking the givers of low level quests so you can still do them."],
+            1, 1, 1, true)
+        GameTooltip:Show()
+    end)
+    main.over:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    main.over:SetScript("OnClick", function() UI.OfferLowLevel(true) end)
+    main.over:Hide()
 
     Head(main, L["Where it takes you"], RIGHT_X, -184)
     main.map = UI.BuildMap(main, RIGHT_X, -200, RIGHT_W, MAP_H)
@@ -524,7 +567,7 @@ function UI.Update()
     UI.SyncPicker(c)
     if main.odyssey then
         local _, current = D.Odysseys()
-        local any = next(D.db.picks or {}) ~= nil
+        local any = next(D.me.picks or {}) ~= nil
         main.odyssey.text:SetText("|cffcba657" .. L["Odyssey"] .. "|r  " .. (current and (current .. (D.OdysseyChanged() and "  (|cff9d9d9d" .. L["changed"] .. "|r)" or ""))
             or ("|cff9d9d9d" .. (any and L["not saved"] or L["none yet"]) .. "|r")))
     end
@@ -549,6 +592,8 @@ function UI.Update()
     local cut = {}
     for i, p in ipairs({ 0.25, 0.5, 0.75 }) do cut[i] = filled[math.floor(p * (#filled - 1)) + 1] or 0 end
     local tone = (view.complete and not replay) and SIDE_COLOR[c.side] or BRASS
+    local overfull = {}
+    for _, level in ipairs(view.over or {}) do overfull[level] = true end
     for level = 1, 60 do
         local cell, n = cells[level], view.counts[level]
         local h = 1
@@ -570,6 +615,7 @@ function UI.Update()
             cell.strip:Hide()
         end
         cell:SetAlpha((level < c.level and not replay) and 0.3 or 1)
+        if overfull[level] then cell.over:Show() else cell.over:Hide() end
         if level == c.level and not replay then cell.here:Show() else cell.here:Hide() end
     end
     local lit = view.complete and not replay
@@ -591,6 +637,19 @@ function UI.Update()
     else
         main.verdict:SetText(view.complete and L["Enough to reach 60"] or L["Runs dry at %s"]:format(D.Ranges(view.dry)))
     end
+
+    -- More quests than a level can hold: say so where the legend is, until there are none.
+    local crowded = #(view.over or {})
+    if crowded > 0 then
+        main.over.text:SetText((crowded == 1 and L["%d level holds more quests than you can do at full XP"]
+            or L["%d levels hold more quests than you can do at full XP"]):format(crowded))
+        main.over:Show()
+        main.legend:Hide()
+    else
+        main.over:Hide()
+        main.legend:Show()
+    end
+    UI.OfferLowLevel(false)
 
     local leg = view.legs[1]
     main.stop:SetText(leg and L["%s  -  %d at this stop"]:format(D.MapName(leg.map) or L["Elsewhere"], leg.n) or "")
@@ -617,6 +676,79 @@ function UI.Update()
     main.mapnote:SetText(UI.DrawMap(view, c, markedItem) or "")
     if UI.RefreshProfessions then UI.RefreshProfessions() end
     if UI.RefreshQuestList then UI.RefreshQuestList() end
+end
+
+-- The offer that goes with an overfull road: have the game keep marking the givers of quests the character has
+-- outgrown. It is put to the player plainly, in a panel over the window, the moment the road is overfull: yes, or no
+-- and do not ask again. Nothing of the game's is changed without the yes. A "no" is remembered for the account; after
+-- it the line under the bar still says the road is overfull, and a click on that line brings the offer back.
+-- `asked` is that click. Without it this is the window noticing by itself, which a "no" silences.
+local prompt
+local function BuildPrompt()
+    prompt = CreateFrame("Frame", "DelphiOverfull", main, "BackdropTemplate")
+    prompt:SetSize(560, 270)
+    prompt:SetPoint("CENTER", main, "CENTER", 0, 40)
+    prompt:SetFrameStrata("DIALOG")
+    prompt:SetBackdrop({ bgFile = "Interface\\Tooltips\\UI-Tooltip-Background", edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
+        tile = true, tileSize = 16, edgeSize = 16, insets = { left = 4, right = 4, top = 4, bottom = 4 } })
+    prompt:SetBackdropColor(0.05, 0.06, 0.07, 0.98)
+    prompt:SetBackdropBorderColor(OVER[1], OVER[2], OVER[3], 1)
+    prompt:EnableMouse(true)                                       -- nothing under it is clicked by accident
+    prompt.title = prompt:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+    prompt.title:SetPoint("TOP", prompt, "TOP", 0, -20)
+    prompt.title:SetWidth(510)
+    prompt.title:SetTextColor(OVER[1], OVER[2], OVER[3])
+    prompt.body = prompt:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+    prompt.body:SetPoint("TOP", prompt.title, "BOTTOM", 0, -14)
+    prompt.body:SetWidth(510)
+    prompt.body:SetText(L["Some levels of your road hold more quests than you can do before you outgrow them. The game can keep marking the givers of quests far under your level, so you can still find them and do them, for less XP."])    -- luacheck: ignore 631
+    prompt.ask = prompt:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    prompt.ask:SetPoint("TOP", prompt.body, "BOTTOM", 0, -14)
+    prompt.ask:SetWidth(510)
+    prompt.ask:SetText(L["Turn on the game's low level quests setting?"])
+    prompt.yes = CreateFrame("Button", nil, prompt, "UIPanelButtonTemplate")
+    prompt.yes:SetSize(220, 30)
+    prompt.yes:SetPoint("BOTTOMRIGHT", prompt, "BOTTOM", -8, 20)
+    prompt.yes:SetText(L["Yes, turn it on"])
+    prompt.yes:SetScript("OnClick", function()
+        prompt:Hide()
+        D.ShowLowLevelQuests()
+    end)
+    prompt.no = CreateFrame("Button", nil, prompt, "UIPanelButtonTemplate")
+    prompt.no:SetSize(220, 30)
+    prompt.no:SetPoint("BOTTOMLEFT", prompt, "BOTTOM", 8, 20)
+    prompt.no:SetText(L["No, and stop asking"])
+    prompt.no:SetScript("OnClick", function()
+        D.db.noLowLevelOffer = true
+        prompt:Hide()
+    end)
+    prompt:Hide()
+    UI.overfullPrompt = prompt
+end
+
+function UI.OfferLowLevel(asked)
+    local crowded = main and view and view.over and #view.over > 0
+    if not crowded then
+        if prompt then prompt:Hide() end
+        return
+    end
+    local found, shown = D.LowLevelQuestsShown()
+    if not found or shown then
+        if prompt then prompt:Hide() end
+        if asked then D.ShowLowLevelQuests() end                   -- says which: already on, or not to be found
+        return
+    end
+    if not asked and (D.db.noLowLevelOffer or (UI.welcome and UI.welcome:IsShown())) then return end
+    if not prompt then
+        local ok, err = pcall(BuildPrompt)
+        if not ok then
+            prompt = nil
+            D.Print(L["could not build the window: %s"]:format(tostring(err)))
+            return
+        end
+    end
+    prompt.title:SetText(L["Overfull levels: %s"]:format(D.Ranges(view.over)))
+    prompt:Show()
 end
 
 function UI.Toggle()
@@ -1181,16 +1313,16 @@ local function AskOdysseyName()
         OnShow = function(self)
             local edit = box(self)
             if edit then
-                edit:SetText(D.db.odyssey or "")
+                edit:SetText(D.me.odyssey or "")
                 edit:HighlightText()
             end
         end,
         OnAccept = function(self)
             local edit = box(self)
-            if edit and D.OdysseySave(edit:GetText()) then D.Print(L["saved your picks as the Odyssey \"%s\"."]:format(D.db.odyssey)) end
+            if edit and D.OdysseySave(edit:GetText()) then D.Print(L["saved your picks as the Odyssey \"%s\"."]:format(D.me.odyssey)) end
         end,
         EditBoxOnEnterPressed = function(self)
-            if D.OdysseySave(self:GetText()) then D.Print(L["saved your picks as the Odyssey \"%s\"."]:format(D.db.odyssey)) end
+            if D.OdysseySave(self:GetText()) then D.Print(L["saved your picks as the Odyssey \"%s\"."]:format(D.me.odyssey)) end
             self:GetParent():Hide()
         end,
         EditBoxOnEscapePressed = function(self) self:GetParent():Hide() end,
@@ -1282,7 +1414,7 @@ local function BuildOptions()
         L["Lays out every quest of your picks from the lowest level up, whatever level you are now."] .. " "
         .. L["Turns on the game's own low level quests setting, so those quest givers show their marks, and stops tracking XP."] .. " "
         .. L["Untick it to come back to your own level; the game's setting goes back as it was."],
-        function() return D.db.replay == true end,
+        function() return D.me.replay == true end,
         function(on) D.SetReplay(on) end)
     panel.professions = Option(panel.replay.note, -14, L["Tell me when a profession is ready for its next tier"],
         L["When a profession's skill is high enough for Journeyman, Expert or Artisan, one line in the chat window says where to learn it:"] .. " "

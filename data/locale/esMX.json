@@ -325,5 +325,19 @@
  "the quest list is hidden. /delphi list brings it back.": "la lista de misiones está oculta. /delphi list la devuelve.",
  "the quest list is shown. Right-click its heading for more.": "la lista de misiones se muestra. Clic derecho en su encabezado para más opciones.",
  "Drag to change the width.": "Arrastra para cambiar el ancho.",
- "Match the quest tracker's width": "Usar el ancho del rastreador de objetivos"
+ "Match the quest tracker's width": "Usar el ancho del rastreador de objetivos",
+ "Picks that would add the most quests here": "Elecciones que añadirían más misiones aquí",
+ "%d level holds more quests than you can do at full XP": "%d nivel tiene más misiones de las que puedes hacer con la EXP completa",
+ "%d levels hold more quests than you can do at full XP": "%d niveles tienen más misiones de las que puedes hacer con la EXP completa",
+ "could not find the game's low level quests setting:": "no encontró la opción del juego para misiones de nivel bajo:",
+ "Overfull levels: %s": "Niveles saturados: %s",
+ "Some levels of your road hold more quests than you can do before you outgrow them. The game can keep marking the givers of quests far under your level, so you can still find them and do them, for less XP.": "Algunos niveles de tu camino tienen más misiones de las que puedes hacer antes de superarlas. El juego puede seguir marcando a los NPC de misiones muy por debajo de tu nivel, para que aún puedas encontrarlas y hacerlas, con menos EXP.",
+ "Turn on the game's low level quests setting?": "¿Activar la opción del juego para misiones de nivel bajo?",
+ "Untick a pick to thin them out. Or click here, and the game will keep marking the givers of low level quests so you can still do them.": "Desmarca una elección para reducirlas. O haz clic aquí y el juego seguirá marcando a los NPC de misiones de nivel bajo para que aún puedas hacerlas.",
+ "You will outgrow some of their quests before you reach them. A quest more than five levels under you pays less, and Delphi leaves it off your road.": "Superarás parte de sus misiones antes de llegar a ellas. Una misión más de cinco niveles por debajo del tuyo da menos EXP, y Delphi la deja fuera de tu camino.",
+ "the game's low level quests setting is already on.": "la opción del juego para misiones de nivel bajo ya está activada.",
+ "the game's low level quests setting is now on: the givers of quests far under your level keep their marks. The minimap's tracking menu turns it off.": "la opción del juego para misiones de nivel bajo está activada: los NPC de misiones muy por debajo de tu nivel conservan sus marcas. El menú de rastreo del minimapa la desactiva.",
+ "%d of the %d quests of this level come too late on your road for full XP, or not at all": "%d de las %d misiones de este nivel llegan demasiado tarde en tu camino para la EXP completa, o no llegan",
+ "No, and stop asking": "No, y no preguntes más",
+ "Yes, turn it on": "Sí, activarla"
 }

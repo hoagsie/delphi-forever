@@ -337,25 +337,72 @@ local function Store()
 end
 
 -- The saved names, in order; and the one the picks were loaded from or saved as, if any.
+---------------------------------------------------------------------------------------------------------------
+-- Whose journey this is. Delphi's saved data belongs to the account, so every character reads the same file. The
+-- picks, though, are one character's journey: which stories it follows, which Odyssey they came from, whether it is
+-- replaying from the beginning, which profession tiers it has been told about. Those are kept per character, under
+-- the game's own id for the character (D.me). Odysseys stay with the account: an Odyssey is only a set of topics, and
+-- the road it gives depends on who walks it, so a character of another side, race or class can load the same one.
+--
+-- Before 0.1.2 the picks were kept once for the account, and a new character came into the world with another's
+-- journey. Those picks are still in the file (D.db.picks and its companions, no longer written). A character met for
+-- the first time takes a copy of them if it is past its first few levels: it was most likely following them. A
+-- character newer than that starts with no picks at all: the choosing is the player's, from the first one.
+---------------------------------------------------------------------------------------------------------------
+local FIRST_LEVELS = 5
+
+-- Called when the saved data is loaded and again at login. The game may not say who the character is, or its level,
+-- until login, so only then is it decided whether a character met for the first time takes the account's old picks.
+function D.Enter(atLogin)
+    local db = D.db
+    db.chars = type(db.chars) == "table" and db.chars or {}
+    local guid = plain(call(UnitGUID, "player"))
+    if type(guid) ~= "string" then
+        if not D.me then D.me = { picks = {} } end                -- not known yet: kept nowhere
+        return
+    end
+    local mine = db.chars[guid]
+    if type(mine) ~= "table" then
+        mine = { fresh = true }
+        db.chars[guid] = mine
+    end
+    if mine.fresh and atLogin then
+        mine.fresh = nil
+        local level = tonumber(plain(call(UnitLevel, "player"))) or 1
+        if type(db.picks) == "table" and level > FIRST_LEVELS then
+            mine.picks, mine.odyssey = CopyPicks(db.picks), type(db.odyssey) == "string" and db.odyssey or nil
+            mine.replay, mine.lowLevelByDelphi = db.replay == true or nil, db.lowLevelByDelphi == true or nil
+            if type(db.toldTier) == "table" then
+                mine.toldTier = {}
+                for key, told in pairs(db.toldTier) do mine.toldTier[key] = told end
+            end
+        end
+    end
+    if type(mine.picks) ~= "table" then mine.picks = {} end      -- no picks until the player makes one
+    D.me = mine
+end
+
 function D.Odysseys()
     local names = {}
     for name in pairs(Store()) do names[#names + 1] = name end
     table.sort(names, function(a, b) return a:lower() < b:lower() end)
-    return names, D.db.odyssey
+    -- An Odyssey deleted on another character is no longer this one's either; its picks stay as they are.
+    if D.me.odyssey and not Store()[D.me.odyssey] then D.me.odyssey = nil end
+    return names, D.me.odyssey
 end
 
 -- Have the picks moved on from the Odyssey they came from?
 function D.OdysseyChanged()
-    local saved = D.db.odyssey and Store()[D.db.odyssey]
-    return saved ~= nil and not SamePicks(saved.picks, D.db.picks or {})
+    local saved = D.me.odyssey and Store()[D.me.odyssey]
+    return saved ~= nil and not SamePicks(saved.picks, D.me.picks or {})
 end
 
 function D.OdysseySave(name)
     name = type(name) == "string" and name:match("^%s*(.-)%s*$") or ""
     if name == "" then return false end
     if #name > 40 then name = name:sub(1, 40) end
-    Store()[name] = { picks = CopyPicks(D.db.picks), saved = time() }
-    D.db.odyssey = name
+    Store()[name] = { picks = CopyPicks(D.me.picks), saved = time() }
+    D.me.odyssey = name
     D.Refresh()
     return true
 end
@@ -365,8 +412,8 @@ function D.OdysseyLoad(name)
     local wanted = type(name) == "string" and name:match("^%s*(.-)%s*$"):lower() or ""
     for saved, odyssey in pairs(Store()) do
         if saved:lower() == wanted then
-            D.db.picks = CopyPicks(odyssey.picks)
-            D.db.odyssey = saved
+            D.me.picks = CopyPicks(odyssey.picks)
+            D.me.odyssey = saved
             D.Refresh()
             return saved
         end
@@ -379,7 +426,7 @@ function D.OdysseyDelete(name)
     for saved in pairs(Store()) do
         if saved:lower() == wanted then
             Store()[saved] = nil
-            if D.db.odyssey == saved then D.db.odyssey = nil end          -- the picks stay as they are, unsaved
+            if D.me.odyssey == saved then D.me.odyssey = nil end          -- the picks stay as they are, unsaved
             D.Refresh()
             return saved
         end
@@ -389,14 +436,14 @@ end
 
 -- Back to the Odyssey as it was saved, dropping what has been ticked or unticked since.
 function D.OdysseyReset()
-    if not D.db.odyssey then return nil end
-    return D.OdysseyLoad(D.db.odyssey)
+    if not D.me.odyssey then return nil end
+    return D.OdysseyLoad(D.me.odyssey)
 end
 
 -- Untick everything and start again from nothing. Saved Odysseys are untouched.
 function D.ClearPicks()
-    D.db.picks = {}
-    D.db.odyssey = nil
+    D.me.picks = {}
+    D.me.odyssey = nil
     D.Refresh()
 end
 
@@ -404,9 +451,9 @@ local function OdysseyCommand(text)
     local verb, rest = text:match("^(%a+)%s*(.-)%s*$")
     verb = verb and verb:lower()
     if verb == "save" then
-        local name = rest ~= "" and rest or D.db.odyssey
+        local name = rest ~= "" and rest or D.me.odyssey
         if name and D.OdysseySave(name) then
-            D.Print(L["saved your picks as the Odyssey \"%s\"."]:format(D.db.odyssey))
+            D.Print(L["saved your picks as the Odyssey \"%s\"."]:format(D.me.odyssey))
         else
             D.Print(L["give it a name: /delphi odyssey save My Journey"])
         end
@@ -670,11 +717,11 @@ function D.Professions(say)
         return steps
     end
     if D.db.professions ~= true then return steps end
-    D.db.toldTier = D.db.toldTier or {}
+    D.me.toldTier = D.me.toldTier or {}
     for _, step in ipairs(steps) do
         local key = step.tier and (step.name .. ":" .. step.tier.t)
-        if key and step.ready and not D.db.toldTier[key] then
-            D.db.toldTier[key] = true
+        if key and step.ready and not D.me.toldTier[key] then
+            D.me.toldTier[key] = true
             D.Print(D.ProfessionLine(step))
         end
     end
@@ -700,8 +747,32 @@ local function LowLevelSetting()
     return nil
 end
 
+-- The game's "low level quests" setting by itself, for a road with more quests than can be done at full pay: with it on,
+-- the givers of quests the character has outgrown keep their marks, so those quests can still be found and done.
+-- Is there such a setting, and is it on?
+function D.LowLevelQuestsShown()
+    local index, shown = LowLevelSetting()
+    return index ~= nil, shown == true
+end
+-- Turn it on, and say what happened. It is the player's own setting from then on: Delphi does not turn it off again.
+function D.ShowLowLevelQuests()
+    local index, shown = LowLevelSetting()
+    if not index then
+        D.Print(L["could not find the game's low level quests setting:"] .. " "
+            .. L["switch it on yourself (the game's Options, or the minimap's tracking menu) to see those quest givers' marks."])
+        return nil
+    end
+    if shown then
+        D.Print(L["the game's low level quests setting is already on."])
+        return "already"
+    end
+    call(C_Minimap.SetTracking, index, true)
+    D.Print(L["the game's low level quests setting is now on: the givers of quests far under your level keep their marks. The minimap's tracking menu turns it off."])
+    return "on"
+end
+
 function D.SetReplay(on)
-    D.db.replay = on and true or nil
+    D.me.replay = on and true or nil
     local index, shown = LowLevelSetting()
     if on then
         if not index then
@@ -709,17 +780,17 @@ function D.SetReplay(on)
                 .. L["switch it on yourself (the game's Options, or the minimap's tracking menu) to see those quest givers' marks."])
         elseif not shown then
             call(C_Minimap.SetTracking, index, true)
-            D.db.lowLevelByDelphi = true
+            D.me.lowLevelByDelphi = true
             D.Print(L["replaying from the beginning. The game's low level quests setting is now on, so those quest givers show their marks. XP is not tracked while this is on."])
         else
             D.Print(L["replaying from the beginning. XP is not tracked while this is on."])
         end
     else
-        if index and D.db.lowLevelByDelphi then
+        if index and D.me.lowLevelByDelphi then
             call(C_Minimap.SetTracking, index, false)
             D.Print(L["back to your own level. The game's low level quests setting is off again, as it was."])
         end
-        D.db.lowLevelByDelphi = nil
+        D.me.lowLevelByDelphi = nil
     end
     D.Refresh()
 end
@@ -747,7 +818,6 @@ local events = {}
 function events.ADDON_LOADED(name)
     if name ~= ADDON then return end
     DelphiDB = type(DelphiDB) == "table" and DelphiDB or {}
-    DelphiDB.picks = type(DelphiDB.picks) == "table" and DelphiDB.picks or { ["Mystery"] = true, ["Undead & plague"] = true }
     DelphiDB.seen = type(DelphiDB.seen) == "table" and DelphiDB.seen or {}
     local seen = DelphiDB.seen
     seen.xpToNext = seen.xpToNext or {}
@@ -756,9 +826,11 @@ function events.ADDON_LOADED(name)
     seen.offered = seen.offered or {}
     if DelphiDB.countUnknownSide == nil then DelphiDB.countUnknownSide = true end
     D.db = DelphiDB
+    D.Enter(false)
 end
 
 function events.PLAYER_LOGIN()
+    D.Enter(true)
     RecordXPMax()
     pcall(D.Check, false)
     D.ready = true
@@ -930,7 +1002,7 @@ SlashCmdList["DELPHI"] = function(msg)
     elseif msg == "welcome" then
         if D.UI and D.UI.ShowWelcome then D.UI.ShowWelcome() end
     elseif msg == "about" then
-        D.Print(L["version %s, data from game build %s"]:format("0.1.1", D.data.gameBuild))
+        D.Print(L["version %s, data from game build %s"]:format("0.1.2", D.data.gameBuild))
         D.Print(D.data.credit)
     elseif D.UI and D.UI.Toggle then
         D.UI.Toggle()

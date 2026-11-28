@@ -54,7 +54,7 @@ step("the welcome", function() say("welcome") end)
 step("every pick ticked", function()
     for _, group in ipairs(D.data.topics or {}) do
         if type(group) == "table" and type(group[2]) == "table" then
-            for _, pick in ipairs(group[2]) do if type(pick) == "table" and type(pick[1]) == "string" then DelphiDB.picks[pick[1]] = true end end
+            for _, pick in ipairs(group[2]) do if type(pick) == "table" and type(pick[1]) == "string" then D.me.picks[pick[1]] = true end end
         end
     end
     D.UI.Update()
@@ -74,9 +74,9 @@ step("Odysseys", function()
     say("odyssey clear")
 end)
 step("replaying from the beginning", function()
-    DelphiDB.replay = true
+    D.me.replay = true
     D.UI.Update()
-    DelphiDB.replay = false
+    D.me.replay = false
     D.UI.Update()
 end)
 step("the quest list", function()
@@ -104,5 +104,5 @@ for _, line in ipairs(Stub.chat) do
 end
 -- What the logic goes by is still English, whatever was shown.
 check(D.Skills().Cooking and D.Skills().Cooking.shown == "Kochkunst", "Cooking was not recognised")
-check(DelphiDB.picks and next(DelphiDB.picks) == nil or type(next(DelphiDB.picks)) == "string", "the picks are not saved under their names")
+check(D.me.picks and next(D.me.picks) == nil or type(next(D.me.picks)) == "string", "the picks are not saved under their names")
 print(("%s: ok, %d of Delphi's own lines translated, %d chat lines said"):format(lang, translated, #Stub.chat))

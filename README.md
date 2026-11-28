@@ -20,7 +20,9 @@ Delphi advises. It never accepts, hands in, abandons or tracks a quest for you.
 ## What it does
 
 - **Pick stories, not zones.** Tick what you care about; each pick shows how many quests it would add to your road.
-- **A road to 60.** A bar shows which levels your picks cover and where the road would run dry.
+- **A road to 60.** A bar shows which levels your picks cover and where the road would run dry. Point at a level to
+  see which other picks would add the most quests there. A level with more quests than you can do before you outgrow
+  them is marked, with an offer to keep their givers marked through the game's low level quests setting.
 - **Where it takes you.** A map of the zones on your road, in the order the road takes them.
 - **Finding the start.** Click a quest to mark where it begins: on the world map, on the minimap, and with one line in chat.
   Quest givers on your road carry a small mark on their nameplate.
@@ -28,7 +30,8 @@ Delphi advises. It never accepts, hands in, abandons or tracks a quest for you.
   tracker, so your road stays in view with the window shut. Click a line to mark where that quest starts. It follows
   the tracker as quests come and go and is as wide as it; move it or give it another width in the game's Edit Mode,
   or hide it. The gear in its heading opens Delphi's options.
-- **Odysseys.** Save a set of picks under a name and load it on another character.
+- **Odysseys.** Your picks are kept for each character. Save a set of them under a name, an Odyssey, and any of your
+  characters can load it: the same Odyssey gives each one its own road, by its side, race and class.
 - **Professions.** For each profession you have: your rank, the next tier and where to learn it, and the recipes a trainer,
   a vendor or a quest will give you, each with where to get it.
 - **Replay.** Lay out every quest of your picks from level 1, whatever level you are, with the game's low-level quests shown.
